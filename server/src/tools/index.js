@@ -173,6 +173,40 @@ const tools = {
     },
   },
 
+  get_player_salary: {
+    description: "A player's salary by season (USD), with the team paying it and the player's league-wide salary rank. "
+      + 'Only covers the seasons listed in seasons_covered. A player waived and signed elsewhere has a row per team with what that team paid; '
+      + 'their salary for the season is the sum, and league_rank ranks that sum.',
+    schema: z.object({ player_id: playerId }),
+    run: async ({ player_id }) => {
+      const r = await stats.getPlayerSalaries(player_id);
+      return {
+        data: { seasons_covered: r.seasonsCovered, salaries: r.salaries },
+        display: r.salaries.length ? { table: { rows: r.salaries.map(({ team_id, ...row }) => row) } } : undefined, // eslint-disable-line no-unused-vars
+        lastUpdated: r.lastUpdated,
+      };
+    },
+  },
+
+  get_team_payroll: {
+    description: "A team's player salaries for a season (USD, largest first), its total payroll, and the league's "
+      + 'salary floor, cap, luxury tax line and first/second aprons for that season.',
+    schema: z.object({
+      team: z.string().min(2).describe('Team name, nickname, city or abbreviation, e.g. "Celtics" or "BOS".'),
+      season,
+    }),
+    run: async ({ team, season: s }) => {
+      const t = await stats.resolveTeam(team);
+      const r = await stats.getTeamPayroll(t.id, s);
+      const rows = r.players.map((p) => ({ name: p.name, salary: p.salary }));
+      return {
+        data: { team: t.name, season: r.season, seasons_covered: r.seasonsCovered, total: r.total, cap: r.cap, players: rows },
+        display: rows.length ? { table: { rows } } : undefined,
+        lastUpdated: r.lastUpdated,
+      };
+    },
+  },
+
   get_team_games: {
     description: "A team's game results for a season, newest first: score, record after the game, and offensive/defensive/net rating.",
     schema: z.object({

@@ -42,6 +42,10 @@ exports.compare =async (req, res) => {
   res.json(await stats.comparePlayers(ids, season, seasonType));
 };
 
+exports.salaries = async (req, res) => {
+  res.json(await stats.getPlayerSalaries(req.valid.params.id));
+};
+
 exports.list = async (req, res) => {
   res.json(await stats.listPlayers(req.valid.query));
 };

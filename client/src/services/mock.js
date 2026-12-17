@@ -363,3 +363,26 @@ export async function getPlayerCareerPercentiles(id) {
   }));
   return { playerId: Number(id), seasonType: 'Regular Season', seasons, lastUpdated: now() };
 }
+
+// ---- Salaries (demo numbers) ----
+const MOCK_CAP = { minimum: 148465000, cap: 164961000, tax: 200428000, first_apron: 209015000, second_apron: 221686000 };
+
+export async function getTeamPayroll(id, season = SEASONS.at(-1)) {
+  const roster = await getTeamRoster(id, season);
+  const rand = seeded(Number(id) + 13);
+  const sizes = [0.3, 0.26, 0.15, 0.08, 0.06, 0.045, 0.03, 0.02, 0.018, 0.016, 0.015, 0.014, 0.013, 0.012];
+  const players = roster.players.filter((p) => p.on_roster).slice(0, sizes.length)
+    .map((p, i) => ({ id: p.id, name: p.name, salary: Math.round(195e6 * sizes[i] * (0.85 + rand() * 0.3)) }))
+    .sort((a, b) => b.salary - a.salary);
+  return { teamId: Number(id), season, seasonsCovered: [SEASONS.at(-1)], total: players.reduce((a, p) => a + p.salary, 0),
+    cap: season === SEASONS.at(-1) ? MOCK_CAP : null, players, lastUpdated: now() };
+}
+
+export async function getPlayerSalaries(id) {
+  await delay();
+  const p = PLAYERS.find((x) => x.id === Number(id));
+  const rand = seeded(Number(id) + 17);
+  return { playerId: Number(id), seasonsCovered: [SEASONS.at(-1)],
+    salaries: p ? [{ season: SEASONS.at(-1), team: p.team, salary: Math.round(20e6 + rand() * 35e6), league_rank: Math.ceil(rand() * 40), players_ranked: 480 }] : [],
+    lastUpdated: now() };
+}

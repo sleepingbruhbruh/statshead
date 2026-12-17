@@ -8,6 +8,7 @@ import SeasonTable from '../components/player/SeasonTable.jsx';
 import PercentileRadar from '../components/player/PercentileRadar.jsx';
 import ShotChart from '../components/player/ShotChart.jsx';
 import CareerTrends from '../components/player/CareerTrends.jsx';
+import SalaryPanel from '../components/player/SalaryPanel.jsx';
 import { TREND_COLORS, fmt } from '../utils/format.js';
 import Matchup from '../components/team/Matchup.jsx';
 import { Chips, Pager, SeasonSelect, Section, Updated } from '../components/layout/Controls.jsx';
@@ -72,6 +73,7 @@ export default function PlayerPage() {
 
   const player = useAsync(() => api.getPlayer(id), [id]);
   const career = useAsync(() => api.getPlayerCareer(id), [id]);
+  const salaries = useAsync(() => api.getPlayerSalaries(id), [id]);
 
   const seasons = career.data?.seasons || [];
   // Every regular season played, newest first (game logs go back further than league-wide data).
@@ -161,6 +163,8 @@ export default function PlayerPage() {
             {!career.loading && !radarSeasons.length && (
               <p className="text-sm text-slate-400">Percentiles and shot charts are available from {FIRST_LEAGUE_SEASON} onward.</p>
             )}
+            {radarSeasons.length > 0 && salaries.error && <Status {...salaries} />}
+            {radarSeasons.length > 0 && salaries.data && <SalaryPanel data={salaries.data} season={season} />}
             {radarSeasons.length > 0 && (
             <div className="grid gap-6 xl:grid-cols-2">
             <div className="rounded-xl border border-slate-800 bg-slate-900 p-5">

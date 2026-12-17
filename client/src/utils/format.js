@@ -126,3 +126,13 @@ export const timeAgo = (iso) => {
   const hrs = Math.round(mins / 60);
   return hrs < 24 ? `${hrs} h ago` : `${Math.round(hrs / 24)} d ago`;
 };
+
+// Salaries: '$58,456,566' and the compact '$58.5M' / '$850K'.
+export const money = (v) => (v == null ? '—' : `$${Math.round(v).toLocaleString('en-US')}`);
+export const moneyShort = (v, digits = 1) => {
+  if (v == null) return '—';
+  const a = Math.abs(v);
+  if (a >= 1e6) return `$${(v / 1e6).toFixed(digits)}M`;
+  if (a >= 1e3) return `$${Math.round(v / 1e3)}K`;
+  return `$${Math.round(v)}`;
+};

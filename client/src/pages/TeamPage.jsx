@@ -7,6 +7,7 @@ import { Chips, Pager, SeasonSelect, Section, Updated } from '../components/layo
 import TeamLogo from '../components/team/TeamLogo.jsx';
 import Matchup from '../components/team/Matchup.jsx';
 import RatingTrends from '../components/team/RatingTrends.jsx';
+import PayrollChart from '../components/team/PayrollChart.jsx';
 import PlayerHeadshot from '../components/player/PlayerHeadshot.jsx';
 import { currentSeason, fmt, pct, seasonsSince } from '../utils/format.js';
 
@@ -292,6 +293,7 @@ export default function TeamPage() {
   const stats = useAsync(() => api.getTeamStats(id, season, seasonType), [id, season, seasonType]);
   const roster = useAsync(() => api.getTeamRoster(id, season, seasonType), [id, season, seasonType]);
   const games = useAsync(() => api.getTeamGames(id, season, seasonType), [id, season, seasonType]);
+  const payroll = useAsync(() => api.getTeamPayroll(id, season), [id, season]);
   // Rating trends are for the current regular season; reuse the game log when it is that one.
   const trendGames = useAsync(
     () => (isCurrent && seasonType !== REGULAR ? api.getTeamGames(id, season, REGULAR) : Promise.resolve(null)),
@@ -330,6 +332,24 @@ export default function TeamPage() {
           <Section title="Roster" right={<Updated at={roster.data?.lastUpdated} />}>
             <Status {...roster} />
             {roster.data && <Roster players={roster.data.players} isCurrent={isCurrent} />}
+          </Section>
+
+          <Section title={`${season} salary breakdown`} right={<Updated at={payroll.data?.lastUpdated} />}>
+            <Status {...payroll} />
+            {payroll.data && (payroll.data.players.length ? (
+              <div className="rounded-xl border border-slate-800 bg-slate-900 p-5">
+                <PayrollChart data={payroll.data} />
+                <p className="mt-4 text-xs text-slate-500">
+                  Salaries from Basketball-Reference. A player traded during the season is listed with the team they
+                  ended it with, at the full salary; waived players count against the team that still pays them.
+                </p>
+              </div>
+            ) : (
+              <p className="text-sm text-slate-400">
+                No salary data for {season}.
+                {payroll.data.seasonsCovered?.length > 0 && ` Salaries are available for ${payroll.data.seasonsCovered.at(-1)} to ${payroll.data.seasonsCovered[0]}.`}
+              </p>
+            ))}
           </Section>
 
           <Section title="Game log" right={<Updated at={games.data?.lastUpdated} />}>

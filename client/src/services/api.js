@@ -67,6 +67,8 @@ const live = {
   getPlayerCareerPercentiles: (id) => request(`/players/${id}/career/percentiles`),
   getPlayerGames: (id, season) => request(`/players/${id}/games${qs({ season })}`),
   getPlayerShots: (id, season) => request(`/players/${id}/shots${qs({ season })}`),
+  // -> { seasonsCovered, salaries: [{ season, team, salary, league_rank, players_ranked }] }
+  getPlayerSalaries: (id) => request(`/players/${id}/salaries`),
   comparePlayers: (ids, season) => request(`/players/compare${qs({ ids: ids.join(','), season })}`),
 
   // Stats
@@ -79,6 +81,8 @@ const live = {
   getTeams: () => request('/teams'),
   getTeamStats: (id, season, seasonType) => request(`/teams/${id}/stats${qs({ season, seasonType })}`),
   getTeamRoster: (id, season, seasonType) => request(`/teams/${id}/roster${qs({ season, seasonType })}`),
+  // -> { season, seasonsCovered, total, cap: { minimum, cap, tax, first_apron, second_apron } | null, players: [{ id, name, salary }] }
+  getTeamPayroll: (id, season) => request(`/teams/${id}/payroll${qs({ season })}`),
   getTeamGames: (id, season, seasonType) => request(`/teams/${id}/games${qs({ season, seasonType })}`),
 
   // Auth (the token is stored by AuthContext)

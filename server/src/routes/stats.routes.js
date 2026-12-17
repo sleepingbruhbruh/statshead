@@ -30,6 +30,7 @@ router.post('/stats/query', validate({
 router.get('/teams', asyncHandler(c.teams));
 router.get('/teams/:id/stats', validate({ params: idParam, query: z.object({ season, seasonType }) }), asyncHandler(c.teamStats));
 router.get('/teams/:id/roster', validate({ params: idParam, query: z.object({ season, seasonType }) }), asyncHandler(c.teamRoster));
+router.get('/teams/:id/payroll', validate({ params: idParam, query: z.object({ season }) }), asyncHandler(c.teamPayroll));
 router.get('/teams/:id/games', validate({ params: idParam, query: z.object({ season, seasonType }) }), asyncHandler(c.teamGames));
 
 module.exports = router;
