@@ -1,0 +1,86 @@
+import { Link } from 'react-router-dom';
+import TeamLogo from '../team/TeamLogo.jsx';
+import PlayerHeadshot from './PlayerHeadshot.jsx';
+
+function Headshot({ id, name, jersey }) {
+  return (
+    <div className="relative flex h-56 items-end justify-center overflow-hidden bg-gradient-to-b from-brand-600/40 to-slate-800">
+      {jersey && (
+        <span className="absolute right-4 top-2 text-7xl font-black text-white/10" aria-hidden="true">{jersey}</span>
+      )}
+      <PlayerHeadshot id={id} name={name} size="large" className="relative h-52 w-auto object-contain object-bottom" />
+    </div>
+  );
+}
+
+function Field({ label, children }) {
+  return (
+    <div>
+      <dt className="text-[11px] uppercase tracking-wider text-slate-500">{label}</dt>
+      <dd className="mt-0.5 font-semibold text-slate-100">{children ?? '—'}</dd>
+    </div>
+  );
+}
+
+const age = (iso) => {
+  if (!iso) return null;
+  const b = new Date(iso);
+  const now = new Date();
+  return now.getFullYear() - b.getFullYear() - (now < new Date(now.getFullYear(), b.getMonth(), b.getDate()) ? 1 : 0);
+};
+
+const born = (iso) => {
+  if (!iso) return null;
+  const [y, m, d] = iso.split('-').map(Number);
+  return `${m}/${d}/${y}`;
+};
+
+export default function PlayerCard({ player: p }) {
+  const draft = p.draft_year && p.draft_year !== 'Undrafted'
+    ? `${p.draft_year}${p.draft_number && p.draft_number !== 'Undrafted' ? ` · Pick ${p.draft_number}` : ''}`
+    : 'Undrafted';
+  const playerAge = p.is_active ? age(p.birthdate) : null;
+
+  return (
+    <aside className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
+      <Headshot id={p.id} name={p.name} jersey={p.jersey} />
+      <div className="space-y-5 p-5">
+        <div>
+          <h1 className="text-2xl font-extrabold uppercase leading-tight tracking-wide">{p.name}</h1>
+          {p.is_active && p.team_name ? (
+            p.team_id
+              ? (
+                <Link to={`/teams/${p.team_id}`} className="mt-1 flex items-center gap-2 font-semibold uppercase tracking-wide text-brand-400 hover:underline">
+                  <TeamLogo abbr={p.team} size="size-7" />{p.team_name}
+                </Link>
+              ) : (
+                <p className="mt-1 flex items-center gap-2 font-semibold uppercase tracking-wide text-brand-400">
+                  <TeamLogo abbr={p.team} size="size-7" />{p.team_name}
+                </p>
+              )
+          ) : (
+            <p className="mt-1 text-sm uppercase tracking-wide text-slate-500">{p.is_active ? 'Free agent' : 'No team'}</p>
+          )}
+        </div>
+
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-4 border-t border-slate-800 pt-4 text-sm">
+          <Field label="Born">
+            {born(p.birthdate)}
+            {playerAge != null && <span className="font-normal text-slate-400"> ({playerAge})</span>}
+          </Field>
+          <Field label="Position">{p.position}</Field>
+          <Field label="Height">{p.height}</Field>
+          <Field label="Weight">{p.weight ? `${p.weight} lb` : null}</Field>
+          <Field label="Jersey">{p.jersey ? `#${p.jersey}` : null}</Field>
+          <Field label="Experience">{p.from_year ? `${p.from_year}–${p.is_active ? 'now' : p.to_year}` : null}</Field>
+        </dl>
+
+        <dl className="grid grid-cols-1 gap-y-4 border-t border-slate-800 pt-4 text-sm">
+          <Field label="Draft">{draft}</Field>
+          <Field label="School">{p.school}</Field>
+          <Field label="Country">{p.country}</Field>
+        </dl>
+      </div>
+    </aside>
+  );
+}

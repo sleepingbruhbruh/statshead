@@ -1,0 +1,128 @@
+// Unavailable stats are null (README) — show a dash, never 0.
+export const fmt = (v, digits = 1) =>
+  v === null || v === undefined || Number.isNaN(v) ? '—' : Number(v).toFixed(digits);
+
+export const pct = (v) =>
+  v === null || v === undefined ? '—' : `${(Number(v) * 100).toFixed(1)}%`;
+
+export const STAT_COLUMNS = [
+  { key: 'gp', label: 'GP', format: (v) => fmt(v, 0) },
+  { key: 'pts', label: 'PPG' },
+  { key: 'reb', label: 'RPG' },
+  { key: 'ast', label: 'APG' },
+  { key: 'stl', label: 'SPG' },
+  { key: 'blk', label: 'BPG' },
+  { key: 'fg_pct', label: 'FG%', format: pct },
+  { key: 'fg3_pct', label: '3P%', format: pct },
+  { key: 'ft_pct', label: 'FT%', format: pct },
+];
+
+// Leaders views. perMode is what the API is asked for (advanced stats are rates, so per-game rows carry them).
+// categories: the chips on the leaders page; columns: the full leaders table.
+// Every key must be in the backend's ALL_STATS.
+export const LEADER_MODES = [
+  {
+    key: 'pergame', label: 'Per game', perMode: 'PerGame',
+    categories: [
+      { key: 'pts', label: 'Points', short: 'PPG' }, { key: 'reb', label: 'Rebounds', short: 'RPG' },
+      { key: 'ast', label: 'Assists', short: 'APG' }, { key: 'stl', label: 'Steals', short: 'SPG' },
+      { key: 'blk', label: 'Blocks', short: 'BPG' }, { key: 'fg3m', label: '3PM', short: '3PM' },
+      { key: 'fg_pct', label: 'FG%', short: 'FG%' }, { key: 'fg3_pct', label: '3P%', short: '3P%' },
+      { key: 'ft_pct', label: 'FT%', short: 'FT%' },
+    ],
+    columns: ['gp', 'min', 'pts', 'reb', 'ast', 'stl', 'blk', 'tov', 'fg3m', 'fg_pct', 'fg3_pct', 'ft_pct'],
+  },
+  {
+    key: 'totals', label: 'Totals', perMode: 'Totals',
+    categories: [
+      { key: 'pts', label: 'Points', short: 'PTS' }, { key: 'reb', label: 'Rebounds', short: 'REB' },
+      { key: 'ast', label: 'Assists', short: 'AST' }, { key: 'stl', label: 'Steals', short: 'STL' },
+      { key: 'blk', label: 'Blocks', short: 'BLK' }, { key: 'fg3m', label: '3-pointers made', short: '3PM' },
+      { key: 'ftm', label: 'Free throws made', short: 'FTM' }, { key: 'min', label: 'Minutes', short: 'MIN' },
+    ],
+    columns: ['gp', 'min', 'pts', 'reb', 'ast', 'stl', 'blk', 'tov', 'fgm', 'fga', 'fg3m', 'ftm', 'fta'],
+  },
+  {
+    key: 'advanced', label: 'Advanced', perMode: 'PerGame',
+    categories: [
+      { key: 'ts_pct', label: 'True shooting', short: 'TS%' }, { key: 'efg_pct', label: 'Effective FG%', short: 'eFG%' },
+      { key: 'usg_pct', label: 'Usage', short: 'USG%' }, { key: 'pie', label: 'PIE', short: 'PIE' },
+      { key: 'net_rating', label: 'Net rating', short: 'NETRTG' }, { key: 'off_rating', label: 'Off. rating', short: 'ORTG' },
+      { key: 'def_rating', label: 'Def. rating', short: 'DRTG' }, { key: 'ast_pct', label: 'Assist %', short: 'AST%' },
+      { key: 'reb_pct', label: 'Rebound %', short: 'REB%' },
+    ],
+    columns: ['gp', 'min', 'ts_pct', 'efg_pct', 'usg_pct', 'ast_pct', 'reb_pct', 'tov_pct', 'off_rating', 'def_rating', 'net_rating', 'pie'],
+  },
+];
+
+// Column headers for the full leaders table.
+export const LEADER_COLUMN_LABELS = {
+  gp: 'GP', min: 'MIN', pts: 'PTS', reb: 'REB', ast: 'AST', stl: 'STL', blk: 'BLK', tov: 'TOV',
+  fgm: 'FGM', fga: 'FGA', fg3m: '3PM', ftm: 'FTM', fta: 'FTA', fg_pct: 'FG%', fg3_pct: '3P%', ft_pct: 'FT%',
+  ts_pct: 'TS%', efg_pct: 'eFG%', usg_pct: 'USG%', ast_pct: 'AST%', reb_pct: 'REB%', tov_pct: 'TOV%',
+  off_rating: 'ORTG', def_rating: 'DRTG', net_rating: 'NETRTG', pie: 'PIE',
+};
+
+// Leaders sort these ascending (same as the backend's LOWER_IS_BETTER).
+export const LOWER_IS_BETTER = new Set(['tov', 'pf', 'def_rating', 'tov_pct']);
+
+// NBA season string for a date, e.g. '2026-27'. Seasons start in October (same rule as the backend).
+export const currentSeason = (d = new Date()) => {
+  const start = d.getMonth() >= 9 ? d.getFullYear() : d.getFullYear() - 1;
+  return `${start}-${String(start + 1).slice(-2)}`;
+};
+
+// The current season and the n-1 before it, newest first.
+export const recentSeasons = (n = 5) => {
+  const start = Number(currentSeason().slice(0, 4));
+  return Array.from({ length: n }, (_, i) => `${start - i}-${String(start - i + 1).slice(-2)}`);
+};
+
+// Every season from startYear (e.g. 1996 for '1996-97') to the current one, newest first.
+// 1996-97 is the first season the NBA stats source has league-wide player stats for.
+export const seasonsSince = (startYear = 1996) =>
+  recentSeasons(Number(currentSeason().slice(0, 4)) - startYear + 1);
+
+// Stats the custom filter offers (keys match the backend's ALL_STATS).
+export const FILTER_STATS = [
+  { key: 'pts', label: 'PPG' }, { key: 'reb', label: 'RPG' }, { key: 'ast', label: 'APG' },
+  { key: 'stl', label: 'SPG' }, { key: 'blk', label: 'BPG' }, { key: 'tov', label: 'TOV' },
+  { key: 'min', label: 'MIN' }, { key: 'gp', label: 'GP' }, { key: 'age', label: 'Age' },
+  { key: 'fg3m', label: '3PM' },
+  { key: 'fg_pct', label: 'FG%', percent: true }, { key: 'fg3_pct', label: '3P%', percent: true },
+  { key: 'ft_pct', label: 'FT%', percent: true }, { key: 'ts_pct', label: 'TS%', percent: true },
+  { key: 'efg_pct', label: 'eFG%', percent: true }, { key: 'usg_pct', label: 'USG%', percent: true },
+  { key: 'net_rating', label: 'Net rating' }, { key: 'plus_minus', label: '+/-' },
+];
+
+// Categorical chart colors, in fixed order (never cycled). Validated as a set on the dark card
+// surface (#0f172a): lightness band, chroma, colorblind and normal-vision separation, 3:1 contrast.
+export const SERIES_COLORS = ['#e76624', '#338ced', '#d28e05', '#9887ef'];
+
+// Status colors for rise/fall arrows; always paired with the arrow shape, never color alone.
+export const TREND_COLORS = { good: '#0aac23', bad: '#dc3c3d' };
+
+// Labels for stat keys used in charts.
+export const STAT_LABELS = {
+  pts: 'PPG', reb: 'RPG', ast: 'APG', stl: 'SPG', blk: 'BPG', tov: 'TOV', min: 'MPG',
+  fg_pct: 'FG%', fg3_pct: '3P%', ft_pct: 'FT%', ts_pct: 'TS%', efg_pct: 'eFG%', usg_pct: 'USG%',
+};
+export const PERCENT_STATS = new Set([
+  'fg_pct', 'fg3_pct', 'ft_pct', 'ts_pct', 'efg_pct', 'usg_pct', 'ast_pct', 'tov_pct', 'reb_pct', 'oreb_pct', 'dreb_pct', 'pie',
+]);
+
+// Formats a stat value for display; season totals are whole numbers.
+export const formatStat = (stat, v, perMode = 'PerGame') => {
+  if (PERCENT_STATS.has(stat)) return pct(v);
+  if (stat === 'gp' || (perMode === 'Totals' && !stat.endsWith('_rating'))) return fmt(v, 0);
+  return fmt(v);
+};
+
+export const timeAgo = (iso) => {
+  if (!iso) return null;
+  const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins} min ago`;
+  const hrs = Math.round(mins / 60);
+  return hrs < 24 ? `${hrs} h ago` : `${Math.round(hrs / 24)} d ago`;
+};

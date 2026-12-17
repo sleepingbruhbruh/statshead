@@ -1,0 +1,10 @@
+.venv/
+venv/
+nba.db
+__pycache__/
+node_modules/
+dist/
+.env
+*.cmd
+*.ps1
+*.ipynb
