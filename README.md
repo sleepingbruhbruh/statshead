@@ -328,6 +328,13 @@ Start the Python service:
 uvicorn app.main:app --reload --port 8000
 ```
 
+Load player salaries into MongoDB (uses `MONGODB_URI` from `server/.env`; about 2 minutes per season, rerun once a season):
+
+```bash
+pip install -r scripts/requirements.txt
+python scripts/build_salaries.py 2026-27 2025-26 2024-25 2023-24
+```
+
 ### 5. Install Frontend Dependencies
 
 ```bash
@@ -421,6 +428,8 @@ StatsHead uses MongoDB to store application data and cached NBA statistics.
 | `player_stats` | Player statistics by season |
 | `conversations` | AI chat history |
 | `cache` | Cached NBA API responses |
+| `salaries` | Player salaries by team and season (from Basketball-Reference) |
+| `salarycaps` | League salary floor, cap, tax line and aprons by season |
 
 NBA statistics are cached to reduce repeated requests to NBA.com and improve response times.
 

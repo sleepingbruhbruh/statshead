@@ -102,7 +102,4 @@ module.exports = {
     cached(`/teams/${id}/roster`, { season, season_type: seasonType }, 3 * HOUR),
   getTeamGames: (id, season, seasonType) =>
     cached(`/teams/${id}/games`, { season, season_type: seasonType }, 1 * HOUR),
-  // Salaries come from a CSV the service loads at startup (rebuilt about once a season).
-  getPlayerSalaries: (id) => cached(`/salaries/players/${id}`, {}, 6 * HOUR),
-  getTeamPayroll: (id, season) => cached(`/salaries/teams/${id}`, { season }, 6 * HOUR),
 };

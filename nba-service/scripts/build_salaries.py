@@ -1,17 +1,24 @@
-"""Build nba-service/data/salaries.csv from Basketball-Reference team pages.
+"""Load player salaries from Basketball-Reference team pages into MongoDB, where the Express server reads them.
 
-Run once a season (or after big trades) from the nba-service folder:
+Needs pymongo (venv/Scripts/pip install -r scripts/requirements.txt) and the server's MongoDB URI: taken from
+MONGODB_URI, else from server/.env. Run once a season (or after big trades) from the nba-service folder:
 
     venv/Scripts/python scripts/build_salaries.py 2026-27 2025-26
 
-Rows for the given seasons are replaced; other seasons already in the CSV are kept.
+Rows for the given seasons are replaced in the `salaries` collection; other seasons are kept. Every run also
+writes the league's cap figures (CAP_FIGURES below; add a season's when the league announces them) to `salarycaps`.
 Names are matched to NBA.com player ids through NBA.com's player index, among players active
 that season; any that cannot be matched are printed so they can be added to MANUAL_IDS below.
 Several contracts with one team in a season (e.g. 10-day deals) are added together.
 
-After editing MANUAL_IDS, re-match the existing CSV without downloading anything again:
+After editing MANUAL_IDS, re-match the rows already in MongoDB without downloading anything again:
 
     venv/Scripts/python scripts/build_salaries.py --rematch
+
+To load a salaries CSV (columns season,team_id,team,player_id,player,salary; e.g. the old
+data/salaries.csv from git history) instead of downloading:
+
+    venv/Scripts/python scripts/build_salaries.py --import-csv salaries.csv
 
 Basketball-Reference allows about 20 requests a minute, so this waits between teams
 (30 teams take about 2 minutes per season). Do not lower the delay.
@@ -19,22 +26,69 @@ Basketball-Reference allows about 20 requests a minute, so this waits between te
 import argparse
 import csv
 import html
+import os
 import re
 import sys
 import time
 import unicodedata
 import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
 
 from nba_api.stats.endpoints import playerindex
 from nba_api.stats.static import teams as static_teams
 
-OUT = Path(__file__).resolve().parent.parent / "data" / "salaries.csv"
-FIELDS = ["season", "team_id", "team", "player_id", "player", "salary"]
+SERVER_ENV = Path(__file__).resolve().parents[2] / "server" / ".env"
 DELAY = 3.5  # seconds between requests
 
-# NBA.com abbreviation -> Basketball-Reference abbreviation (seasons from 2014-15 on).
-BREF_ABBR = {"BKN": "BRK", "CHA": "CHO", "PHX": "PHO"}
+# League salary floor, cap, luxury tax line and aprons (USD) by season. Before 2023-24 only the cap is
+# recorded (Basketball-Reference's salary cap history page).
+_CAP_ONLY = {
+    "1984-85": 3600000, "1985-86": 4233000, "1986-87": 4945000, "1987-88": 6164000, "1988-89": 7232000,
+    "1989-90": 9802000, "1990-91": 11871000, "1991-92": 12500000, "1992-93": 14000000, "1993-94": 15175000,
+    "1994-95": 15964000, "1995-96": 23000000, "1996-97": 24363000, "1997-98": 26900000, "1998-99": 30000000,
+    "1999-00": 34000000, "2000-01": 35500000, "2001-02": 42500000, "2002-03": 40271000, "2003-04": 43840000,
+    "2004-05": 43870000, "2005-06": 49500000, "2006-07": 53135000, "2007-08": 55630000, "2008-09": 58680000,
+    "2009-10": 57700000, "2010-11": 58044000, "2011-12": 58044000, "2012-13": 58044000, "2013-14": 58679000,
+    "2014-15": 63065000, "2015-16": 70000000, "2016-17": 94143000, "2017-18": 99093000, "2018-19": 101869000,
+    "2019-20": 109140000, "2020-21": 109140000, "2021-22": 112414000, "2022-23": 123655000,
+}
+CAP_FIGURES = {
+    **{season: dict(cap=cap) for season, cap in _CAP_ONLY.items()},
+    "2023-24": dict(minimum=122418000, cap=136021000, tax=165294000, first_apron=172346000, second_apron=182794000),
+    "2024-25": dict(minimum=126529000, cap=140588000, tax=170814000, first_apron=178132000, second_apron=188931000),
+    "2025-26": dict(minimum=139182000, cap=154647000, tax=187895000, first_apron=195945000, second_apron=207824000),
+    "2026-27": dict(minimum=148465000, cap=164961000, tax=200428000, first_apron=209015000, second_apron=221686000),
+}
+
+FIRST_SEASON = 1984  # 1984-85: Basketball-Reference's team pages list only a stray salary or two before it
+
+# NBA.com abbreviation -> [(last season's end year, Basketball-Reference abbreviation or None if the franchise
+# did not play)], oldest first; the abbreviation of the last entry runs to today. Franchises not listed use
+# the NBA.com abbreviation in every season.
+BREF_ABBR = {
+    "BKN": [(2012, "NJN"), (9999, "BRK")],
+    "CHA": [(1988, None), (2002, "CHH"), (2004, None), (2014, "CHA"), (9999, "CHO")],
+    "LAC": [(1984, "SDC"), (9999, "LAC")],
+    "MEM": [(1995, None), (2001, "VAN"), (9999, "MEM")],
+    "MIA": [(1988, None), (9999, "MIA")],
+    "MIN": [(1989, None), (9999, "MIN")],
+    "NOP": [(2002, None), (2005, "NOH"), (2007, "NOK"), (2013, "NOH"), (9999, "NOP")],
+    "OKC": [(2008, "SEA"), (9999, "OKC")],
+    "ORL": [(1989, None), (9999, "ORL")],
+    "PHX": [(9999, "PHO")],
+    "SAC": [(1985, "KCK"), (9999, "SAC")],
+    "TOR": [(1995, None), (9999, "TOR")],
+    "WAS": [(1997, "WSB"), (9999, "WAS")],
+}
+
+
+def _bref_abbr(abbr: str, end_year: int) -> str | None:
+    """The team's Basketball-Reference abbreviation in the season ending in end_year; None if it did not play."""
+    for last, bref in BREF_ABBR.get(abbr, [(9999, abbr)]):
+        if end_year <= last:
+            return bref
+    return abbr
 
 # Basketball-Reference name (as folded by _key) -> NBA.com player id, for names that differ.
 MANUAL_IDS: dict[str, int] = {
@@ -140,45 +194,109 @@ def _salaries(page: str) -> list[tuple[str, str, int]]:
             for line in table.split("</tr>") if (m := _ROW.search(line))]
 
 
+def _database():
+    """The server's MongoDB database. Mongoose uses 'test' when the URI names no database, so this does too."""
+    from pymongo import MongoClient
+
+    uri = os.environ.get("MONGODB_URI")
+    if not uri and SERVER_ENV.exists():
+        for line in SERVER_ENV.read_text(encoding="utf-8").splitlines():
+            if line.strip().startswith("MONGODB_URI="):
+                uri = line.split("=", 1)[1].strip().strip("'\"")
+    if not uri:
+        sys.exit(f"Set MONGODB_URI or add it to {SERVER_ENV}")
+    db = MongoClient(uri, serverSelectionTimeoutMS=10000).get_default_database("test")
+    db.salaries.create_index([("playerId", 1)])
+    db.salaries.create_index([("teamId", 1), ("season", 1)])
+    db.salarycaps.create_index([("season", 1)], unique=True)
+    return db
+
+
+def _to_doc(r: dict, now: datetime) -> dict:
+    pid = r["player_id"]
+    return {"season": r["season"], "teamId": int(r["team_id"]), "team": r["team"],
+            "playerId": int(pid) if pid not in ("", None) else None, "player": r["player"],
+            "salary": int(r["salary"]), "updatedAt": now}
+
+
+def _from_doc(d: dict) -> dict:
+    return {"season": d["season"], "team_id": d["teamId"], "team": d["team"],
+            "player_id": d["playerId"] if d["playerId"] is not None else "", "player": d["player"], "salary": d["salary"]}
+
+
+def _save(db, seasons: list[str], rows: list[dict]) -> None:
+    """Replace the given seasons' salaries with rows, and write the cap figures."""
+    now = datetime.now(timezone.utc)
+    db.salaries.delete_many({"season": {"$in": seasons}})
+    if rows:
+        db.salaries.insert_many([_to_doc(r, now) for r in rows])
+    for season, figures in CAP_FIGURES.items():
+        db.salarycaps.update_one({"season": season}, {"$set": {
+            "minimum": figures.get("minimum"), "cap": figures["cap"], "tax": figures.get("tax"),
+            "firstApron": figures.get("first_apron"), "secondApron": figures.get("second_apron"), "updatedAt": now}},
+            upsert=True)
+
+
+def import_csv(path: Path) -> None:
+    db = _database()
+    with path.open(newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    seasons = sorted({r["season"] for r in rows}, reverse=True)
+    _save(db, seasons, rows)
+    print(f"Imported {len(rows)} rows for {', '.join(seasons)} from {path} "
+          f"({db.salaries.count_documents({})} total in {db.name}.salaries)")
+
+
 def build(seasons: list[str], rematch: bool = False) -> None:
+    db = _database()
     matcher = Matcher()
+    if rematch:
+        rows = [_from_doc(d) for d in db.salaries.find({}, {"_id": 0})]
+        seasons = sorted({r["season"] for r in rows}, reverse=True)
+        rows, unmatched = finish(rows, matcher)
+        _save(db, seasons, rows)
+        _report(db, seasons, rows, unmatched)
+        return
+
     teams = sorted(static_teams.get_teams(), key=lambda t: t["abbreviation"])
-    rows = []
+    all_unmatched, written = [], 0
     for season in seasons:
         end_year = int(season[:4]) + 1
-        for i, team in enumerate(teams):
-            abbr = team["abbreviation"]
-            url = f"https://www.basketball-reference.com/teams/{BREF_ABBR.get(abbr, abbr)}/{end_year}.html"
-            if i or season != seasons[0]:
+        rows, failed = [], []
+        for team in teams:
+            bref = _bref_abbr(team["abbreviation"], end_year)
+            if bref is None:
+                continue
+            if written or rows or failed:
                 time.sleep(DELAY)
+            url = f"https://www.basketball-reference.com/teams/{bref}/{end_year}.html"
             try:
                 found = _salaries(_fetch(url))
             except Exception as exc:  # network errors, 404s, 429s
-                print(f"  {season} {abbr}: FAILED ({exc})", file=sys.stderr)
+                print(f"  {season} {bref}: FAILED ({exc})", file=sys.stderr)
+                failed.append(bref)
                 continue
-            print(f"  {season} {abbr}: {len(found)} players")
+            print(f"  {season} {bref}: {len(found)} players")
+            # NBA.com's abbreviation while the franchise has its current name, else the old one (SEA, NJN, VAN...).
+            label = team["abbreviation"] if bref == _bref_abbr(team["abbreviation"], 9999) else bref
             for _bref, name, salary in found:
-                rows.append({"season": season, "team_id": team["id"], "team": abbr, "player": name, "salary": salary})
+                rows.append({"season": season, "team_id": team["id"], "team": label, "player": name, "salary": salary})
+        if failed:
+            # Keep what is already stored for the season rather than replacing it with a partial one.
+            print(f"{season}: not saved, {len(failed)} team(s) failed ({', '.join(failed)}); run it again", file=sys.stderr)
+            continue
+        # Saved one season at a time so an interrupted run keeps the seasons it finished.
+        rows, unmatched = finish(rows, matcher)
+        _save(db, [season], rows)
+        written += len(rows)
+        all_unmatched += unmatched
+        print(f"{season}: saved {len(rows)} rows")
+    _report(db, seasons, [None] * written, all_unmatched)
 
-    kept = []
-    if OUT.exists():
-        with OUT.open(newline="", encoding="utf-8") as f:
-            kept = list(csv.DictReader(f))
-    if rematch:
-        rows, kept = kept, []
-        seasons = sorted({r["season"] for r in rows}, reverse=True)
-    else:
-        kept = [r for r in kept if r["season"] not in seasons]
-    rows, unmatched = finish(rows, matcher)
-    all_rows = kept + rows
-    all_rows.sort(key=lambda r: (r["season"], r["team"], -int(r["salary"])))
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    with OUT.open("w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=FIELDS)
-        w.writeheader()
-        w.writerows(all_rows)
 
-    print(f"Wrote {len(rows)} rows for {', '.join(seasons)} ({len(all_rows)} total) to {OUT}")
+def _report(db, seasons: list[str], rows: list, unmatched: list[str]) -> None:
+    print(f"Wrote {len(rows)} rows for {len(seasons)} season(s) "
+          f"({db.salaries.count_documents({})} total in {db.name}.salaries)")
     if unmatched:
         print(f"{len(unmatched)} names not matched to an NBA.com id (kept without one; add to MANUAL_IDS):")
         for u in unmatched:
@@ -187,12 +305,24 @@ def build(seasons: list[str], rematch: bool = False) -> None:
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("seasons", nargs="*", help="seasons like 2026-27 (2014-15 or later)")
-    ap.add_argument("--rematch", action="store_true", help="re-match names in the existing CSV; no downloads")
+    ap.add_argument("seasons", nargs="*", help=f"seasons like 2026-27 ({FIRST_SEASON}-{(FIRST_SEASON + 1) % 100:02d} or later), "
+                    "or a range like 1984-85..2026-27")
+    ap.add_argument("--rematch", action="store_true", help="re-match names of the rows in MongoDB; no downloads")
+    ap.add_argument("--import-csv", type=Path, metavar="FILE", help="load rows from a salaries CSV; no downloads")
     args = ap.parse_args()
+    if args.import_csv:
+        import_csv(args.import_csv)
+        sys.exit()
     if not args.seasons and not args.rematch:
-        ap.error("give seasons to download, or --rematch")
-    bad = [s for s in args.seasons if not re.fullmatch(r"\d{4}-\d{2}", s) or int(s[:4]) < 2014]
+        ap.error("give seasons to download, --rematch or --import-csv")
+    seasons = []
+    for arg in args.seasons:
+        first, _, last = arg.partition("..")
+        if not all(re.fullmatch(r"\d{4}-\d{2}", s) for s in (first, last or first)):
+            ap.error(f"bad season: {arg}")
+        for year in range(int(first[:4]), int((last or first)[:4]) + 1):
+            seasons.append(f"{year}-{(year + 1) % 100:02d}")
+    bad = [s for s in seasons if int(s[:4]) < FIRST_SEASON]
     if bad:
         ap.error(f"bad season(s): {', '.join(bad)}")
-    build(args.seasons, args.rematch)
+    build(seasons, args.rematch)

@@ -270,19 +270,8 @@ async function getTeamGames(id, season, seasonType = REGULAR, lastN) {
 }
 
 // ---------- Salaries ----------
-
-// { playerId, seasonsCovered, salaries: [{ season, team_id, team, salary, league_rank, players_ranked }] }
-async function getPlayerSalaries(id) {
-  const res = await nba.getPlayerSalaries(id);
-  return { playerId: id, seasonsCovered: res.data.seasons_covered, salaries: res.data.salaries, ...meta(res) };
-}
-
-// { teamId, season, seasonsCovered, total, cap: { minimum, cap, tax, first_apron, second_apron }, players: [{ id, name, salary }] }
-async function getTeamPayroll(id, season) {
-  const res = await nba.getTeamPayroll(id, season);
-  const d = res.data;
-  return { teamId: id, season: d.season, seasonsCovered: d.seasons_covered, total: d.total, cap: d.cap, players: d.players, ...meta(res) };
-}
+// Read from MongoDB, not the NBA service: see salaryService.
+const { getPlayerSalaries, getTeamPayroll } = require('./salaryService');
 
 module.exports = {
   getPlayerSalaries, getTeamPayroll,

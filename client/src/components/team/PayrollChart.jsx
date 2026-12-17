@@ -76,7 +76,8 @@ export default function PayrollChart({ data }) {
   const lines = cap ? LINES.filter((l) => cap[l.key] != null) : [];
   const max = Math.max(total, ...lines.map((l) => cap[l.key])) * 1.04;
   const pctOf = (v) => (v / max) * 100;
-  const tickStep = max > 150e6 ? 50e6 : 25e6;
+  // Payrolls run from about $5M (1980s) to $200M+, so pick the step that gives at most about 7 ticks.
+  const tickStep = [1e6, 2e6, 5e6, 10e6, 25e6, 50e6].find((step) => max / step <= 7) ?? 100e6;
   const ticks = Array.from({ length: Math.floor(max / tickStep) + 1 }, (_, i) => i * tickStep);
 
   let run = 0;
@@ -109,7 +110,7 @@ export default function PayrollChart({ data }) {
       </div>
 
       <div ref={ref} className="relative pt-6 pb-12" role="img"
-        aria-label={`Payroll ${money(total)} split across ${players.length} players${cap ? `; salary cap ${money(cap.cap)}, luxury tax ${money(cap.tax)}` : ''}`}>
+        aria-label={`Payroll ${money(total)} split across ${players.length} players${lines.map((l) => `; ${l.full.toLowerCase()} ${money(cap[l.key])}`).join('')}`}>
         {/* threshold labels, alternated above and below the bar so neighbours do not collide */}
         <div className="absolute inset-x-0 top-0 h-5">{lines.filter((l) => l.row === 'top').map(lineLabel)}</div>
         <div className="absolute inset-x-0 bottom-6 h-5">{lines.filter((l) => l.row === 'bottom').map(lineLabel)}</div>
