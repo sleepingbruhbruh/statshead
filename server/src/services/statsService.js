@@ -21,6 +21,17 @@ async function searchPlayers(q, limit = 20) {
   return results.map((p) => ({ ...p, team: teamById.get(p.id) ?? null }));
 }
 
+// Major career awards (MVP, All-NBA, All-Star, ...), grouped by award, most prestigious first.
+// Cached like every NBA service response, and also kept on the player's MongoDB document.
+async function getPlayerAwards(id) {
+  const res = await nba.getPlayerAwards(id);
+  if (!res.stale) {
+    Player.updateOne({ playerId: Number(id) }, { accolades: res.data, accoladesFetchedAt: res.lastUpdated })
+      .catch((err) => console.warn('Player accolades update failed:', err.message));
+  }
+  return { playerId: Number(id), accolades: res.data, ...meta(res) };
+}
+
 // Paginated player directory. scope: 'current' (on a roster now) or 'all' (all time); position: G, F or C;
 // team: abbreviation, matching only players on that team's roster now (retired players' team is just their last one).
 async function listPlayers({ scope = 'current', position, team, page = 1, limit = 20 } = {}) {
@@ -276,6 +287,6 @@ const { getPlayerSalaries, getTeamPayroll } = require('./salaryService');
 module.exports = {
   getPlayerSalaries, getTeamPayroll,
   getTeamRoster, getTeamGames,
-  searchPlayers, listPlayers, getPlayer, getCareer, getPlayerSeasonStats, getGames, getShots, comparePlayers,
+  searchPlayers, listPlayers, getPlayer, getPlayerAwards, getCareer, getPlayerSeasonStats, getGames, getShots, comparePlayers,
   getPercentiles, getCareerPercentiles, getLeaders, queryPlayers, getTeams, resolveTeam, getTeamStats,
 };

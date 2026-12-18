@@ -74,6 +74,8 @@ export default function PlayerPage() {
   const player = useAsync(() => api.getPlayer(id), [id]);
   const career = useAsync(() => api.getPlayerCareer(id), [id]);
   const salaries = useAsync(() => api.getPlayerSalaries(id), [id]);
+  // Optional extra: the card shows without accolades if this fails.
+  const awards = useAsync(() => api.getPlayerAwards(id), [id]);
 
   const seasons = career.data?.seasons || [];
   // Every regular season played, newest first (game logs go back further than league-wide data).
@@ -106,7 +108,7 @@ export default function PlayerPage() {
       <div className="grid gap-8 lg:grid-cols-[270px_minmax(0,1fr)]">
         <div className="space-y-3 lg:sticky lg:top-6 lg:self-start">
           <Status {...player} />
-          {p && <PlayerCard player={p} />}
+          {p && <PlayerCard player={p} accolades={awards.data?.accolades} />}
           <Link to={`/compare?add=${id}`} className="block text-sm text-brand-400 hover:underline">Compare with other players →</Link>
         </div>
 

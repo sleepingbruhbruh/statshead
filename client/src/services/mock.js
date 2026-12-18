@@ -378,6 +378,23 @@ export async function getTeamPayroll(id, season = SEASONS.at(-1)) {
     cap: season === SEASONS.at(-1) ? MOCK_CAP : null, players, lastUpdated: now() };
 }
 
+// Illustrative only, like the rest of this file.
+const MOCK_ACCOLADES = {
+  201939: [['NBA Champion', 'Champ', 4], ['NBA Most Valuable Player', 'MVP', 2], ['NBA Finals Most Valuable Player', 'FMVP', 1], ['All-NBA', 'All-NBA', 10], ['NBA All-Star', 'All-Star', 11]],
+  2544: [['NBA Champion', 'Champ', 4], ['NBA Most Valuable Player', 'MVP', 4], ['NBA Finals Most Valuable Player', 'FMVP', 4], ['All-NBA', 'All-NBA', 21], ['All-Defensive Team', 'All-Def', 6], ['NBA All-Star', 'All-Star', 22], ['NBA Rookie of the Year', 'ROY', 1]],
+  203999: [['NBA Champion', 'Champ', 1], ['NBA Most Valuable Player', 'MVP', 3], ['NBA Finals Most Valuable Player', 'FMVP', 1], ['All-NBA', 'All-NBA', 8], ['NBA All-Star', 'All-Star', 8], ['All-Rookie Team', 'All-Rookie', 1]],
+};
+export async function getPlayerAwards(id) {
+  await delay();
+  const accolades = (MOCK_ACCOLADES[Number(id)] || [['NBA All-Star', 'All-Star', 3], ['All-NBA', 'All-NBA', 2]])
+    .map(([award, label, count]) => ({ award, label, count,
+      seasons: Array.from({ length: count }, (_, i) => {
+        const y = Number(SEASONS.at(-1).slice(0, 4)) - count + 1 + i;
+        return { season: `${y}-${String(y + 1).slice(-2)}` };
+      }) }));
+  return { playerId: Number(id), accolades, lastUpdated: now() };
+}
+
 export async function getPlayerSalaries(id) {
   await delay();
   const p = PLAYERS.find((x) => x.id === Number(id));

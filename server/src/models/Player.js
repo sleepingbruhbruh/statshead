@@ -20,6 +20,9 @@ const playerSchema = new mongoose.Schema(
     fromYear: { type: Number, default: null },
     toYear: { type: Number, default: null },
     isActive: { type: Boolean, default: false },
+    // Major career awards, e.g. { award: 'NBA Most Valuable Player', label: 'MVP', count: 3, seasons: [...] }
+    accolades: { type: [mongoose.Schema.Types.Mixed], default: undefined },
+    accoladesFetchedAt: { type: Date, default: null },
     fetchedAt: { type: Date, required: true },
   },
   { timestamps: true }

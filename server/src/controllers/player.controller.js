@@ -14,6 +14,10 @@ exports.seasonStats = async (req, res) => {
   res.json(await stats.getPlayerSeasonStats(req.valid.params.id, season, seasonType));
 };
 
+exports.awards = async (req, res) => {
+  res.json(await stats.getPlayerAwards(req.valid.params.id));
+};
+
 exports.career = async (req, res) => {
   res.json(await stats.getCareer(req.valid.params.id));
 };

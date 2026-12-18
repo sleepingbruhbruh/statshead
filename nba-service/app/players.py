@@ -2,7 +2,7 @@
 import unicodedata
 
 from fastapi import APIRouter, HTTPException, Query
-from nba_api.stats.endpoints import commonplayerinfo, playerindex
+from nba_api.stats.endpoints import commonplayerinfo, playerawards, playerindex
 from nba_api.stats.static import players as static_players
 
 from .schemas import SEASON_PATTERN
@@ -90,3 +90,60 @@ def player_info(player_id: int):
         "to_year": clean(r.get("TO_YEAR")),
         "is_active": r.get("ROSTERSTATUS") == "Active",
     }
+
+
+# NBA.com award description -> short label (initials where there is a common one), most prestigious first. Anything not listed
+# (Player of the Week/Month, Sporting News awards, ...) is left out.
+_ACCOLADES = [
+    ("Hall of Fame Inductee", "HOF"),
+    ("NBA Champion", "Champ"),
+    ("NBA Most Valuable Player", "MVP"),
+    ("NBA Finals Most Valuable Player", "FMVP"),
+    ("NBA Defensive Player of the Year", "DPOY"),
+    ("NBA Rookie of the Year", "ROY"),
+    ("NBA Sixth Man of the Year", "6MOY"),
+    ("NBA Most Improved Player", "MIP"),
+    ("NBA Clutch Player of the Year", "CPOY"),
+    ("All-NBA", "All-NBA"),
+    ("All-Defensive Team", "All-Def"),
+    ("NBA All-Star", "All-Star"),
+    ("NBA All-Star Most Valuable Player", "ASG MVP"),
+    ("Conference Finals Most Valuable Player", "CF MVP"),
+    ("NBA Cup Most Valuable Player", "Cup MVP"),
+    ("NBA Cup All-Tournament Team", "Cup All-Tourney"),
+    ("All-Rookie Team", "All-Rookie"),
+    ("Olympic Gold Medal", "OLY Gold"),
+    ("Olympic Silver Medal", "OLY Silver"),
+    ("Olympic Bronze Medal", "OLY Bronze"),
+    ("NBA Sportsmanship", "Sportsmanship"),
+]
+_ORDINAL = {"1": "1st", "2": "2nd", "3": "3rd"}
+
+
+def _accolade_key(description: str):
+    if description.endswith("Conference Finals Most Valuable Player"):
+        return "Conference Finals Most Valuable Player"
+    return description
+
+
+@router.get("/{player_id}/awards")
+def player_awards(player_id: int):
+    """Major career accolades, grouped: [{award, label, count, seasons: [{season, team}]}]."""
+    data = call_nba_player(playerawards.PlayerAwards, player_id)
+    order = {desc: i for i, (desc, _) in enumerate(_ACCOLADES)}
+    labels = dict(_ACCOLADES)
+    groups: dict[str, dict] = {}
+    for r in data.get("PlayerAwards") or []:
+        key = _accolade_key(clean(r.get("DESCRIPTION")) or "")
+        if key not in order:
+            continue
+        g = groups.setdefault(key, {"award": key, "label": labels[key], "count": 0, "seasons": []})
+        entry = {"season": clean(r.get("SEASON"))}
+        team_no = str(clean(r.get("ALL_NBA_TEAM_NUMBER")) or "").strip()
+        if team_no in _ORDINAL:
+            entry["team"] = _ORDINAL[team_no]
+        g["count"] += 1
+        g["seasons"].append(entry)
+    for g in groups.values():
+        g["seasons"].sort(key=lambda e: e["season"] or "")
+    return sorted(groups.values(), key=lambda g: order[g["award"]])

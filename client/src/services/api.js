@@ -68,6 +68,7 @@ const live = {
   getPlayerGames: (id, season) => request(`/players/${id}/games${qs({ season })}`),
   getPlayerShots: (id, season) => request(`/players/${id}/shots${qs({ season })}`),
   // -> { seasonsCovered, salaries: [{ season, team, salary, league_rank, players_ranked }] }
+  getPlayerAwards: (id) => request(`/players/${id}/awards`),
   getPlayerSalaries: (id) => request(`/players/${id}/salaries`),
   comparePlayers: (ids, season) => request(`/players/compare${qs({ ids: ids.join(','), season })}`),
 

@@ -33,6 +33,7 @@ router.get('/:id', validate({ params: idParam }), asyncHandler(c.info));
 router.get('/:id/stats', validate({ params: idParam, query: z.object({ season, seasonType }) }), asyncHandler(c.seasonStats));
 router.get('/:id/percentiles', validate({ params: idParam, query: z.object({ season, seasonType }) }), asyncHandler(c.percentiles));
 router.get('/:id/shots', validate({ params: idParam, query: z.object({ season, seasonType }) }), asyncHandler(c.shots));
+router.get('/:id/awards', validate({ params: idParam }), asyncHandler(c.awards));
 router.get('/:id/salaries', validate({ params: idParam }), asyncHandler(c.salaries));
 router.get('/:id/career', validate({ params: idParam }), asyncHandler(c.career));
 router.get('/:id/career/percentiles', validate({ params: idParam }), asyncHandler(c.careerPercentiles));

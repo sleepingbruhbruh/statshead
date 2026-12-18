@@ -35,7 +35,34 @@ const born = (iso) => {
   return `${m}/${d}/${y}`;
 };
 
-export default function PlayerCard({ player: p }) {
+// Highest honours get a gold badge; the rest a neutral one.
+const TOP_AWARDS = new Set([
+  'Hall of Fame Inductee', 'NBA Champion', 'NBA Most Valuable Player', 'NBA Finals Most Valuable Player',
+  'NBA Defensive Player of the Year',
+]);
+
+const seasonsText = (a) => a.seasons.map((s) => (s.team ? `${s.season} (${s.team})` : s.season)).join(', ');
+
+function Accolades({ items }) {
+  if (!items?.length) return null;
+  return (
+    <ul className="flex flex-wrap gap-1.5 border-t border-slate-800 pt-4" aria-label="Accolades">
+      {items.map((a) => (
+        <li
+          key={a.award}
+          title={`${a.award}: ${seasonsText(a)}`}
+          className={`cursor-default rounded-md border px-2 py-0.5 text-xs font-semibold ${TOP_AWARDS.has(a.award)
+            ? 'border-amber-400/40 bg-amber-400/10 text-amber-300'
+            : 'border-slate-700 bg-slate-800 text-slate-200'}`}
+        >
+          {a.count > 1 && <span className="tabular-nums">{a.count}× </span>}{a.label}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export default function PlayerCard({ player: p, accolades }) {
   const draft = p.draft_year && p.draft_year !== 'Undrafted'
     ? `${p.draft_year}${p.draft_number && p.draft_number !== 'Undrafted' ? ` · Pick ${p.draft_number}` : ''}`
     : 'Undrafted';
@@ -62,6 +89,8 @@ export default function PlayerCard({ player: p }) {
             <p className="mt-1 text-sm uppercase tracking-wide text-slate-500">{p.is_active ? 'Free agent' : 'No team'}</p>
           )}
         </div>
+
+        <Accolades items={accolades} />
 
         <dl className="grid grid-cols-2 gap-x-4 gap-y-4 border-t border-slate-800 pt-4 text-sm">
           <Field label="Born">

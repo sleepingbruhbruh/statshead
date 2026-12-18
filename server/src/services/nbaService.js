@@ -85,6 +85,8 @@ module.exports = {
   // Every player in NBA history with last team and G/F/C positions (one NBA.com call).
   getPlayerIndex: () => cached('/players/index', {}, 24 * HOUR),
   getPlayerInfo: (id) => cached(`/players/${id}`, {}, 24 * HOUR),
+  // Awards change a few times a season at most.
+  getPlayerAwards: (id) => cached(`/players/${id}/awards`, { v: 2 }, 24 * HOUR),
   getPlayerCareer: (id) => cached(`/players/${id}/career`, {}, 6 * HOUR),
   getPlayerGames: (id, season, seasonType) =>
     cached(`/players/${id}/games`, { season, season_type: seasonType }, 1 * HOUR),
