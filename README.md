@@ -328,11 +328,11 @@ Start the Python service:
 uvicorn app.main:app --reload --port 8000
 ```
 
-Load player salaries into MongoDB (uses `MONGODB_URI` from `server/.env`; about 2 minutes per season, rerun once a season):
+Load player salaries into MongoDB (uses `MONGODB_URI` from `server/.env`; about 2 minutes per season; afterwards rerun just the current season once a season):
 
 ```bash
 pip install -r scripts/requirements.txt
-python scripts/build_salaries.py 2026-27 2025-26 2024-25 2023-24
+python scripts/build_salaries.py 1984-85..2026-27
 ```
 
 ### 5. Install Frontend Dependencies

@@ -35,7 +35,7 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-from nba_api.stats.endpoints import playerindex
+from nba_api.stats.endpoints import commonteamroster, playerindex
 from nba_api.stats.static import teams as static_teams
 
 SERVER_ENV = Path(__file__).resolve().parents[2] / "server" / ".env"
@@ -103,6 +103,30 @@ MANUAL_IDS: dict[str, int] = {
     "mohamed bamba": 1628964,         # Mo Bamba
     "ron holland": 1641842,           # Ronald Holland II
     "tre scott": 1630286,             # Trevon Scott
+    "ansu sesay": 1738,               # signed before his first NBA.com season
+    "cameron reynolds": 1629244,      # Cam Reynolds
+    "clarence weatherspoon": 221,     # Clar. Weatherspoon
+    "danny schayes": 7,               # Dan Schayes
+    "dave greenwood": 76881,          # David Greenwood
+    "didier ilungambenga": 2788,      # DJ Mbenga
+    "eddie lee wilkins": 78534,       # Eddielee Wilkins
+    "efthimi rentzias": 981,          # Efthimios Rentzias
+    "enes kanter": 202683,            # Enes Freedom
+    "horacio llamas grey": 1024,      # Horacio Llamas
+    "ibo kutluay": 2825,              # Ibrahim Kutluay
+    "isaac austin": 1134,             # Ike Austin
+    "ishmael smith": 202397,          # Ish Smith
+    "jeff pendergraph": 201965,       # Jeff Ayres
+    "jeffrey sheppard": 1852,         # Jeff Sheppard
+    "louis amundson": 200811,         # Lou Amundson
+    "maceo baston": 1766,             # signed before his first NBA.com season
+    "nene hilario": 2403,             # Nene
+    "nigel hayes": 1628502,           # Nigel Hayes-Davis
+    "omer aşık": 201600,              # Omer Asik (dotless ı does not fold to i)
+    "ron grandison": 97,              # Ronnie Grandison
+    "ronald murray": 2436,            # Flip Murray
+    "stanislav medvedenko": 2098,     # Slava Medvedenko
+    "taurean wallerprince": 1627752,  # Taurean Prince
 }
 
 _SUFFIX = re.compile(r"\b(jr|sr|ii|iii|iv|v)\b")
@@ -134,6 +158,7 @@ class Matcher:
             self.players[p["id"]] = p
             self.exact.setdefault(_key(name), []).append(p)
             self.loose.setdefault(_key(name, True), []).append(p)
+        self._rosters: dict[tuple[int, str], list[dict]] = {}
 
     def match(self, name: str, season: str) -> dict | None:
         manual = {_key(k): v for k, v in MANUAL_IDS.items()}
@@ -154,13 +179,37 @@ class Matcher:
                     return found[0]
         return None
 
+    def _roster(self, team_id: int, season: str) -> list[dict]:
+        """NBA.com's list of the team's players that season, fetched once per team and season."""
+        if (team_id, season) not in self._rosters:
+            time.sleep(0.6)
+            try:
+                rows = commonteamroster.CommonTeamRoster(team_id=team_id, season=season, timeout=60) \
+                    .get_normalized_dict()["CommonTeamRoster"]
+            except Exception as exc:  # network errors; the names stay unmatched
+                print(f"  roster {season} {team_id}: FAILED ({exc})", file=sys.stderr)
+                rows = []
+            self._rosters[(team_id, season)] = [{"id": r["PLAYER_ID"], "name": r["PLAYER"]} for r in rows]
+        return self._rosters[(team_id, season)]
+
+    def match_on_roster(self, name: str, team_id: int, season: str) -> dict | None:
+        """For names match() cannot settle: two players of one name in the same years (Steve Smith), or a
+        name NBA.com spells differently (Louis Williams / Lou Williams). Looks for the one player on the
+        team's NBA.com roster that season with the same name, or failing that the same surname."""
+        roster = self._roster(int(team_id), season)
+        for fold in (_key, lambda n: _key(n, True), lambda n: (_key(n, True).split() or [""])[-1]):
+            found = [p for p in roster if fold(p["name"]) == fold(name)]
+            if len(found) == 1:
+                return self.players.get(found[0]["id"], found[0])
+        return None
+
 
 def finish(raw: list[dict], matcher: Matcher) -> tuple[list[dict], list[str]]:
     """Attach NBA.com ids and names, and add up several contracts of one player with one team."""
     merged: dict[tuple, dict] = {}
     unmatched = []
     for r in raw:
-        p = matcher.match(r["player"], r["season"])
+        p = matcher.match(r["player"], r["season"]) or matcher.match_on_roster(r["player"], r["team_id"], r["season"])
         if p is None:
             unmatched.append(f"{r['season']} {r['team']} {r['player']}")
         key = (r["season"], r["team"], p["id"] if p else r["player"])
