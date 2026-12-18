@@ -384,5 +384,5 @@ export async function getPlayerSalaries(id) {
   const rand = seeded(Number(id) + 17);
   return { playerId: Number(id), seasonsCovered: [SEASONS.at(-1)],
     salaries: p ? [{ season: SEASONS.at(-1), team: p.team, salary: Math.round(20e6 + rand() * 35e6), league_rank: Math.ceil(rand() * 40), players_ranked: 480 }] : [],
-    lastUpdated: now() };
+    caps: { [SEASONS.at(-1)]: 154647000 }, lastUpdated: now() };
 }

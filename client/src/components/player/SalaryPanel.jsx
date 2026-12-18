@@ -17,6 +17,8 @@ export default function SalaryPanel({ data, season }) {
   for (const r of data.salaries) totals.set(r.season, (totals.get(r.season) ?? 0) + r.salary);
   const others = [...totals].filter(([s]) => s !== season);
   const rank = rows[0]?.league_rank;
+  const caps = data.caps || {};
+  const capShare = (s, total) => (caps[s] ? `${((total / caps[s]) * 100).toFixed(1)}% of cap` : null);
 
   return (
     <div className="flex flex-wrap items-center gap-x-8 gap-y-3 rounded-xl border border-slate-800 bg-slate-900 px-5 py-4">
@@ -25,6 +27,14 @@ export default function SalaryPanel({ data, season }) {
         {rows.length ? (
           <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
             <span className="text-3xl font-bold">{money(totals.get(season))}</span>
+            {capShare(season, totals.get(season)) && (
+              <span
+                className="text-sm font-semibold tabular-nums text-slate-400"
+                title={`${season} salary cap: ${money(caps[season])}`}
+              >
+                {capShare(season, totals.get(season))}
+              </span>
+            )}
             {rows.map((r) => (
               <Link key={r.team} to={`/teams/${r.team_id}?season=${season}`} className="flex items-center gap-1.5 text-sm font-semibold text-slate-300 hover:text-brand-400">
                 <TeamLogo abbr={r.team} size="size-6" />{r.team}
@@ -48,7 +58,10 @@ export default function SalaryPanel({ data, season }) {
           {others.map(([s, total]) => (
             <div key={s}>
               <dt className="text-slate-500">{s}</dt>
-              <dd className="font-semibold tabular-nums text-slate-200">{moneyShort(total)}</dd>
+              <dd className="font-semibold tabular-nums text-slate-200">
+                {moneyShort(total)}
+                {caps[s] && <span className="ml-1 font-normal text-slate-500">{((total / caps[s]) * 100).toFixed(0)}%</span>}
+              </dd>
             </div>
           ))}
         </dl>

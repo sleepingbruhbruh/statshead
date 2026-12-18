@@ -12,7 +12,8 @@ const seasonsCovered = async () => (await Salary.distinct('season')).sort().reve
 
 const latest = (docs) => docs.reduce((max, d) => (d.updatedAt > max ? d.updatedAt : max), null);
 
-// { playerId, seasonsCovered, salaries: [{ season, team_id, team, salary, league_rank, players_ranked }], lastUpdated }
+// { playerId, seasonsCovered, salaries: [{ season, team_id, team, salary, league_rank, players_ranked }],
+//   caps: { [season]: salary cap (USD) }, lastUpdated }
 // A traded player is listed with the team they ended the season with, at the full salary; a player waived and
 // signed elsewhere has a row per team with what that team paid. league_rank ranks the season's sum per player.
 async function getPlayerSalaries(id) {
@@ -21,10 +22,14 @@ async function getPlayerSalaries(id) {
     seasonsCovered(),
   ]);
   const seasons = [...new Set(rows.map((r) => r.season))];
-  const totals = await Salary.aggregate([
-    { $match: { season: { $in: seasons }, playerId: { $ne: null } } },
-    { $group: { _id: { season: '$season', playerId: '$playerId' }, total: { $sum: '$salary' } } },
+  const [totals, capDocs] = await Promise.all([
+    Salary.aggregate([
+      { $match: { season: { $in: seasons }, playerId: { $ne: null } } },
+      { $group: { _id: { season: '$season', playerId: '$playerId' }, total: { $sum: '$salary' } } },
+    ]),
+    SalaryCap.find({ season: { $in: seasons } }, { season: 1, cap: 1 }).lean(),
   ]);
+  const caps = Object.fromEntries(capDocs.filter((c) => c.cap).map((c) => [c.season, c.cap]));
   const ranks = {};
   for (const season of seasons) {
     const pool = totals.filter((t) => t._id.season === season);
@@ -37,6 +42,7 @@ async function getPlayerSalaries(id) {
     playerId: id,
     seasonsCovered: covered,
     salaries: rows.map((r) => ({ season: r.season, team_id: r.teamId, team: r.team, salary: r.salary, ...ranks[r.season] })),
+    caps,
     lastUpdated: latest(rows),
   };
 }
