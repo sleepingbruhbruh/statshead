@@ -2,7 +2,7 @@
   "name": "statshead-server",
   "version": "1.0.0",
   "private": true,
-  "description": "StatsHead Express backend: REST API, MongoDB cache and Groq function calling",
+  "description": "StatsHead Express backend: REST API for NBA stats and salaries, MongoDB cache, and an optional Groq-powered chat",
   "type": "commonjs",
   "main": "src/app.js",
   "engines": {

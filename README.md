@@ -1,60 +1,37 @@
-# StatsHead — NBA Statistics AI Chatbot
+# StatsHead — NBA Stats, Visualized
 
-StatsHead is an AI-powered NBA statistics chatbot that allows users to explore player statistics, compare players, analyze team performance, and ask questions about the NBA using natural language.
+StatsHead is an interactive NBA statistics site. It turns NBA.com data into charts you can explore: percentile radars, shot charts and heatmaps, career trend lines, side-by-side player comparisons, league leaderboards, team rating trends, and payroll breakdowns measured against the salary cap.
 
-Instead of manually searching through statistics, users can ask questions such as:
-
-- How many points per game does Stephen Curry average this season?
-- Compare LeBron James and Michael Jordan's career statistics.
-- Who are the top 10 players in assists this season?
-- Find players averaging at least 25 PPG, 5 RPG, and 5 APG.
-- Compare two players' shooting efficiency.
-
-StatsHead uses AI function calling to understand user questions and retrieve actual NBA statistics from NBA data sources.
+Every chart is backed by a table view and shows when its data was last fetched.
 
 ---
 
 ## Features
 
-### AI-Powered Chatbot
-- Ask NBA-related questions using natural language.
-- Automatically identifies the statistics needed to answer a question.
-- Retrieves real statistics through predefined backend tools.
-- Supports multi-step questions and follow-up conversations.
-- Provides explanations alongside statistical results.
+### Player pages
+- **Season profile:** a percentile radar ranking the player against the league in scoring, rebounding, playmaking, defense and shooting efficiency (seasons from 1996-97).
+- **Shot chart:** every shot on a half court, shown as makes and misses or as a hex heatmap colored by eFG+ against league average.
+- **Career trends:** line charts of up to four stats across a career, plotted by season, age or career year, as per-game values or percentiles.
+- **Salary:** the player's pay for the season, its share of the salary cap, and their league-wide salary rank.
+- **Stat tables and game logs:** regular season and playoffs, basic and advanced stats.
 
-### Player Statistics
-- Search for NBA players.
-- View player information and career statistics.
-- Retrieve regular-season and playoff statistics.
-- View individual game logs.
-- Explore basic and advanced statistics.
+### Player comparison
+- Compare 2–5 players on one percentile radar and on overlaid career trend lines.
+- Covers scoring, rebounding, assists and shooting splits, plus advanced stats such as TS% and usage rate.
 
-### Player Comparison
-- Compare multiple NBA players.
-- Compare scoring, rebounds, assists, and shooting percentages.
-- Analyze advanced statistics such as TS%, PER, and usage rate.
-- Present comparisons using charts and tables.
+### League leaders and stat filter
+- Top 10 leaderboards by category, plus a full sortable leaders list.
+- A stat filter that finds every player meeting several per-game conditions at once, e.g. at least 25 PPG, 5 RPG and 5 APG.
 
-### Advanced Statistical Queries
-- Search for players using custom statistical conditions.
-- Filter players by multiple statistical requirements.
-- Retrieve league leaders for different statistical categories.
+### Team pages
+- Team stats with each stat's league rank.
+- **Rating trends:** offensive, defensive and net rating over the season, as rolling last-5, last-10 or season-to-date averages.
+- **Salary breakdown:** the payroll as one bar split by player and measured against the salary floor, cap, luxury tax line and aprons (salaries from 1984-85).
+- Roster and game log for any season.
 
-Example:
-
-```text
-Find players averaging:
-- At least 25 points per game
-- At least 5 rebounds per game
-- At least 5 assists per game
-```
-
-### Data Management
-- Store user accounts and chat history.
-- Cache NBA statistics to reduce unnecessary API requests.
-- Track when statistics were last retrieved.
-- Normalize NBA data before storing or returning it.
+### Ask AI (optional)
+- A chat page for questions in plain English, such as "Who leads the league in assists?". It runs on the same stats functions as the pages, so its answers match the charts.
+- It needs a Groq API key; everything else works without one.
 
 ---
 
@@ -64,24 +41,19 @@ Find players averaging:
 |---|---|
 | Frontend | React, Vite |
 | Styling | Tailwind CSS |
+| Charts | Recharts, custom SVG (shot chart, payroll bar) |
 | Backend | Node.js, Express |
 | Database | MongoDB, Mongoose |
-| AI | Groq API (OpenAI-compatible) |
-| AI Integration | Function calling (tool use) via the `openai` SDK |
-| NBA Data | `nba_api` |
-| NBA Data Service | Python, FastAPI |
-| Charts | Recharts |
+| NBA Data Service | Python, FastAPI, `nba_api` |
+| Salary Data | Basketball-Reference, loaded by a Python script |
 | Validation | Zod |
 | Authentication | JWT |
+| AI chat (optional) | Groq API via the `openai` SDK, with function calling |
 | Deployment | Vercel, Render |
 
-### Why Python is Used for NBA Data
+### Why Python is used for NBA data
 
-The main backend is built with Node.js and Express. However, the `nba_api` library is a Python library.
-
-To use it without changing the main backend technology, StatsHead separates NBA data retrieval into a small Python service.
-
-The Node.js backend communicates with this service through HTTP requests.
+The main backend is Node.js and Express, but `nba_api` is a Python library. StatsHead keeps NBA data retrieval in a small FastAPI service, and the Express backend calls it over HTTP.
 
 ---
 
@@ -93,7 +65,7 @@ The Node.js backend communicates with this service through HTTP requests.
                     v
           +-------------------+
           |   React Frontend  |
-          |      (Vite)       |
+          |  (Vite, Recharts) |
           +-------------------+
                     |
                     | HTTP Requests
@@ -103,35 +75,31 @@ The Node.js backend communicates with this service through HTTP requests.
           |      (Node.js)    |
           +-------------------+
                     |
-          +---------+---------+
-          |         |         |
-          v         v         v
-      +--------+ +--------+ +----------+
-      |  Groq  | |MongoDB | | NBA      |
-      |  API   | |        | | Service  |
-      +--------+ +--------+ +----------+
-                              |
-                              v
-                         +----------+
-                         | nba_api  |
-                         +----------+
-                              |
-                              v
-                         NBA.com
+          +---------+-----------+
+          |         |           |
+          v         v           v
+     +---------+ +---------+ +-----------+
+     | MongoDB | |   NBA   | | Groq API  |
+     |  cache, | | Service | | (Ask AI,  |
+     | salaries| +---------+ |  optional)|
+     +---------+      |      +-----------+
+                      v
+                 +---------+
+                 | nba_api |
+                 +---------+
+                      |
+                      v
+                   NBA.com
 ```
 
-### Request Flow
+### Request flow
 
-1. The user submits a question through the React frontend.
-2. The Express backend sends the question to the Groq API.
-3. The AI determines which statistical information is required.
-4. The AI requests the appropriate backend tool through function calling.
-5. The backend retrieves the required data from MongoDB or the Python NBA service.
-6. The retrieved data is returned to the AI.
-7. The AI generates a natural-language response.
-8. The frontend displays the answer and any relevant statistical visualizations.
+1. A page in the React frontend asks the Express API for the data behind a chart.
+2. Express serves it from the MongoDB cache, or fetches it from the Python NBA service when the cache is empty or expired.
+3. Express computes derived figures such as percentiles, leaderboards and filters, and returns them with a `lastUpdated` time.
+4. The frontend draws the chart and its table view.
 
-The AI does not directly access the database or execute arbitrary queries. All data retrieval is handled by predefined and validated backend functions.
+Salaries are not fetched live: a script loads them into MongoDB ahead of time.
 
 ---
 
@@ -143,9 +111,13 @@ StatsHead/
 ├── client/                     # React frontend
 │   └── src/
 │       ├── components/
-│       │   ├── chat/
-│       │   ├── stats/
-│       │   └── layout/
+│       │   ├── player/         # percentile radar, shot chart, career trends, salary
+│       │   ├── compare/        # comparison radar
+│       │   ├── team/           # payroll chart, rating trends
+│       │   ├── leaders/
+│       │   ├── stats/          # shared charts and tables
+│       │   ├── layout/
+│       │   └── chat/
 │       ├── pages/
 │       ├── services/
 │       ├── hooks/
@@ -154,45 +126,23 @@ StatsHead/
 ├── server/                     # Node.js backend
 │   └── src/
 │       ├── config/
-│       │   ├── database.js
-│       │   └── groq.js
-│       │
 │       ├── models/
-│       │   ├── User.js
-│       │   ├── Player.js
-│       │   ├── PlayerStats.js
-│       │   ├── Conversation.js
-│       │   └── Cache.js
-│       │
 │       ├── routes/
-│       │   ├── chat.routes.js
-│       │   ├── player.routes.js
-│       │   ├── stats.routes.js
-│       │   └── auth.routes.js
-│       │
 │       ├── controllers/
-│       ├── services/
-│       ├── tools/
+│       ├── services/           # stats, salaries, NBA service client, chat
+│       ├── tools/              # AI chat tools
 │       ├── middleware/
 │       ├── utils/
 │       └── app.js
 │
 ├── nba-service/                # Python NBA data service
 │   ├── app/
-│   │   ├── main.py
-│   │   ├── players.py
-│   │   ├── statistics.py
-│   │   ├── games.py
-│   │   └── schemas.py
+│   ├── scripts/                # build_salaries.py
 │   ├── requirements.txt
 │   └── Dockerfile
 │
-├── docs/                       # Project documentation
-│   ├── architecture.md
-│   └── api.md
-│
+├── docs/                       # architecture.md, api.md
 ├── .env.example
-├── .gitignore
 └── README.md
 ```
 
@@ -202,43 +152,24 @@ StatsHead/
 
 StatsHead uses the [`nba_api`](https://github.com/swar/nba_api) Python package to retrieve statistics from NBA.com.
 
-Some of the endpoints used include:
-
-| Endpoint | Purpose |
+| Endpoint | Used for |
 |---|---|
-| `CommonAllPlayers` | Retrieve NBA player lists |
-| `CommonPlayerInfo` | Retrieve player information |
-| `LeagueDashPlayerStats` | Retrieve league-wide player statistics |
-| `PlayerCareerStats` | Retrieve player career statistics |
-| `PlayerGameLog` | Retrieve individual game statistics |
-| `LeagueLeaders` | Retrieve league leaders |
-| `LeagueDashTeamStats` | Retrieve team statistics |
-| `ShotChartDetail` | Retrieve player shot chart data |
-| `PlayByPlayV3` | Retrieve play-by-play data |
+| `CommonAllPlayers` | Player directory |
+| `CommonPlayerInfo` | Player bio |
+| `LeagueDashPlayerStats` | League-wide table behind percentiles, leaders and the stat filter |
+| `PlayerCareerStats` | Career trends and season tables |
+| `PlayerGameLog` | Player game logs |
+| `ShotChartDetail` | Shot charts and heatmaps |
+| `LeagueLeaders` | League leaders |
+| `LeagueDashTeamStats` | Team stats and league ranks |
 
-### Statistical Categories
+Player salaries and the league's cap figures come from Basketball-Reference, via `nba-service/scripts/build_salaries.py`.
 
-**Basic Statistics**
-- Points per game (PPG)
-- Rebounds per game (RPG)
-- Assists per game (APG)
-- Steals per game (SPG)
-- Blocks per game (BPG)
-- Field goal percentage (FG%)
-- Three-point percentage (3P%)
-- Free throw percentage (FT%)
+### Statistical categories
 
-**Advanced Statistics**
-- True Shooting Percentage (TS%)
-- Effective Field Goal Percentage (eFG%)
-- Player Efficiency Rating (PER)
-- Usage Percentage (USG%)
-- Assist Percentage (AST%)
-- Turnover Percentage (TOV%)
-- Offensive Rating (ORTG)
-- Defensive Rating (DRTG)
-- Box Plus/Minus (BPM)
-- Value Over Replacement Player (VORP)
+**Basic:** points, rebounds, assists, steals, blocks, turnovers, minutes, FG%, 3P%, FT%.
+
+**Advanced:** TS%, eFG%, USG%, AST%, TOV%, rebound percentages, offensive/defensive/net rating, pace, PIE.
 
 ---
 
@@ -246,56 +177,46 @@ Some of the endpoints used include:
 
 ### Prerequisites
 
-Make sure the following are installed:
-
 - Node.js and npm
 - Python 3.10+
 - MongoDB
 - Git
 
-You will also need a Groq API key to use the AI chatbot (free at https://console.groq.com/keys).
+A Groq API key is only needed for the optional Ask AI page (free at https://console.groq.com/keys).
 
-### 1. Clone the Repository
+### 1. Clone the repository
 
 ```bash
 git clone <repository-url>
 cd StatsHead
 ```
 
-### 2. Set Up Environment Variables
+### 2. Set up environment variables
 
 Create `.env` files based on `.env.example`.
-
-Example backend configuration:
 
 ```env
 PORT=5000
 MONGODB_URI=mongodb://localhost:27017/StatsHead
+JWT_SECRET=your_jwt_secret
+NBA_SERVICE_URL=http://localhost:8000
 
+# Optional: enables the Ask AI page
 GROQ_API_KEY=your_groq_api_key
 GROQ_MODEL=openai/gpt-oss-120b
-
-JWT_SECRET=your_jwt_secret
-
-NBA_SERVICE_URL=http://localhost:8000
 ```
 
 Do not commit API keys or other secrets to Git.
 
-### 3. Install Backend Dependencies
+### 3. Start the backend
 
 ```bash
 cd server
 npm install
-```
-
-Start the Node.js backend:
-
-```bash
 npm run dev
 ```
 
-### 4. Set Up the Python NBA Service
+### 4. Set up the Python NBA service
 
 ```bash
 cd nba-service
@@ -316,15 +237,10 @@ Linux/macOS:
 source venv/bin/activate
 ```
 
-Install dependencies:
+Install dependencies and start the service:
 
 ```bash
 pip install -r requirements.txt
-```
-
-Start the Python service:
-
-```bash
 uvicorn app.main:app --reload --port 8000
 ```
 
@@ -335,139 +251,104 @@ pip install -r scripts/requirements.txt
 python scripts/build_salaries.py 1984-85..2026-27
 ```
 
-### 5. Install Frontend Dependencies
+### 5. Start the frontend
 
 ```bash
 cd client
 npm install
-```
-
-Start the React development server:
-
-```bash
 npm run dev
 ```
 
-The frontend, Node.js backend, and Python NBA service should now be running independently.
+To work on the UI without the backend, set `VITE_USE_MOCK=true`: the client then uses illustrative sample data.
 
 ---
 
 ## API Overview
 
-The Express backend exposes the following REST API routes.
-
-### Chat
-
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/api/chat` | Send a message to the AI chatbot |
-| GET | `/api/chat` | Retrieve conversation history |
-| GET | `/api/chat/:id` | Retrieve a specific conversation |
-| DELETE | `/api/chat/:id` | Delete a conversation |
+The Express backend exposes these REST routes under `/api`. See [docs/api.md](docs/api.md) for parameters and response shapes.
 
 ### Players
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | `/api/players?scope=&position=&team=&page=` | Paginated player directory (current or all time, G/F/C, team) |
-| GET | `/api/players/search?q=` | Search for players |
-| GET | `/api/players/:id` | Retrieve player information |
-| GET | `/api/players/:id/stats` | Retrieve player statistics |
-| GET | `/api/players/:id/games` | Retrieve player game logs |
-| GET | `/api/players/:id/career` | Retrieve career statistics |
-| GET | `/api/players/compare` | Compare players |
+| GET | `/players` | Paginated player directory (current or all time, by position or team) |
+| GET | `/players/search?q=` | Search for players |
+| GET | `/players/:id` | Player information |
+| GET | `/players/:id/stats` | One season's basic and advanced stats |
+| GET | `/players/:id/percentiles` | League percentiles for the season radar |
+| GET | `/players/:id/career` | Career statistics |
+| GET | `/players/:id/career/percentiles` | Percentiles for every season, for career trends |
+| GET | `/players/:id/shots` | Shot chart data |
+| GET | `/players/:id/salaries` | Salary by season, with league rank and salary cap |
+| GET | `/players/:id/games` | Game logs |
+| GET | `/players/compare` | Compare 2–5 players |
 
-### Statistics
+### Stats and teams
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | `/api/stats/leaders` | Retrieve league leaders |
-| GET | `/api/teams` | Retrieve NBA teams |
-| GET | `/api/teams/:id/stats` | Retrieve team statistics |
+| GET | `/stats/leaders` | League leaders |
+| POST | `/stats/query` | Stat filter: players meeting several conditions |
+| GET | `/teams` | NBA teams |
+| GET | `/teams/:id/stats` | Team statistics and league ranks |
+| GET | `/teams/:id/roster` | Roster with per-game stats |
+| GET | `/teams/:id/games` | Game log with ratings |
+| GET | `/teams/:id/payroll` | Payroll by player, with cap figures |
 
-The API may accept additional query parameters such as season, season type, and statistical measurement type.
+### Chat (optional)
 
----
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/chat` | Send a message |
+| GET | `/chat` | List conversations |
+| GET | `/chat/:id` | Get a conversation |
+| DELETE | `/chat/:id` | Delete a conversation |
 
-## AI Function Calling
-
-StatsHead uses function calling (tool use) on Groq to connect natural-language questions with actual NBA data.
-
-The backend provides predefined tools that the AI can request.
-
-| Tool | Description |
-|---|---|
-| `search_players` | Search for NBA players |
-| `get_player_info` | Retrieve player information |
-| `get_player_stats` | Retrieve player statistics |
-| `get_player_game_logs` | Retrieve game logs |
-| `compare_players` | Compare multiple players |
-| `get_league_leaders` | Retrieve league leaders |
-| `query_player_leaders` | Filter players using custom conditions |
-| `get_team_stats` | Retrieve team statistics |
-
-For example, when a user asks:
-
-```text
-Compare Stephen Curry and Damian Lillard
-in three-point shooting this season.
-```
-
-The AI can request player statistics for both players, retrieve their three-point shooting data, and generate a comparison based on the returned results.
+Most routes accept `season` (e.g. `2025-26`) and `seasonType` (`Regular Season` or `Playoffs`).
 
 ---
 
 ## Database Design
 
-StatsHead uses MongoDB to store application data and cached NBA statistics.
-
 | Collection | Purpose |
 |---|---|
-| `users` | User accounts and authentication |
+| `caches` | Cached NBA service responses |
 | `players` | Player information |
-| `player_stats` | Player statistics by season |
-| `conversations` | AI chat history |
-| `cache` | Cached NBA API responses |
+| `playerstats` | Player statistics by season |
 | `salaries` | Player salaries by team and season (from Basketball-Reference) |
 | `salarycaps` | League salary floor, cap, tax line and aprons by season |
+| `users` | User accounts |
+| `conversations` | Ask AI chat history |
 
-NBA statistics are cached to reduce repeated requests to NBA.com and improve response times.
+NBA statistics are cached to cut repeated requests to NBA.com and speed up pages.
 
-Unavailable statistics should be represented as `null` rather than `0` to avoid confusing missing data with actual statistical values.
+Unavailable statistics are `null`, never `0`, so missing data is not mistaken for a real value.
 
 ---
 
 ## Important Limitations
 
-- `nba_api` is an unofficial Python client for NBA.com data endpoints.
-- NBA.com may throttle requests or change its endpoints.
-- Some requests may take a long time or fail, especially when hosted on cloud infrastructure.
-- Statistics are not guaranteed to be real-time.
-- Cached data may be slightly outdated.
-- Advanced statistics depend on the availability of the corresponding NBA data.
-- Groq's free tier has per-minute and per-day token limits; heavy use can hit them and the chat answers with a rate-limit message.
-
-The application should handle failed requests, use caching, and display when statistics were last retrieved.
+- `nba_api` is an unofficial client for NBA.com endpoints; NBA.com may throttle requests or change them.
+- NBA.com often blocks requests from cloud hosts, so the NBA service may need to run elsewhere and lean on the cache.
+- Statistics are not real-time, and cached data may be slightly out of date; every page shows when its data was fetched.
+- Percentiles, the league-wide table and team stats start in 1996-97; salaries start in 1984-85.
+- PER, BPM and VORP are not on NBA.com, so they are not available.
+- The optional Ask AI page is limited by Groq's free-tier token limits.
 
 ---
 
 ## Development Roadmap
 
-- [x] Initialize React frontend and Express backend.
-- [x] Set up MongoDB connection.
-- [x] Create Python NBA data service.
-- [x] Integrate `nba_api`.
-- [x] Implement player search and player information endpoints.
-- [x] Retrieve and normalize player statistics.
-- [x] Implement caching.
-- [x] Implement player comparison.
-- [x] Implement advanced statistical queries.
-- [x] Integrate AI function calling (Groq).
-- [x] Implement AI conversation history.
-- [x] Build chat interface.
-- [x] Build player statistics dashboard.
-- [x] Add charts and statistical visualizations.
-- [x] Implement authentication.
+- [x] React frontend, Express backend and MongoDB.
+- [x] Python NBA data service with `nba_api`.
+- [x] Caching and data normalization.
+- [x] Player pages: percentile radar, shot chart, career trends, game logs.
+- [x] Player comparison.
+- [x] League leaders and stat filter.
+- [x] Team pages: rating trends, roster, game log.
+- [x] Player salaries and team payroll breakdown.
+- [x] Authentication.
+- [x] Optional AI chat.
 - [ ] Test API endpoints and error handling.
 - [ ] Deploy frontend and backend.
 
@@ -475,15 +356,13 @@ The application should handle failed requests, use caching, and display when sta
 
 ## Project Goals
 
-StatsHead aims to demonstrate how AI can be integrated with external data sources and backend services to create an interactive sports analytics application.
+StatsHead aims to make NBA statistics easier to read through clear, interactive visualizations.
 
 The project focuses on:
 
-- AI integration through function calling.
+- Data visualization of player, team and salary data.
 - Backend API design and service communication.
 - Database design and caching.
 - NBA statistical analysis.
-- Natural-language data querying.
-- Interactive data visualization.
 
-**StatsHead — Making NBA statistics easier to explore through AI.**
+**StatsHead — NBA statistics you can see.**

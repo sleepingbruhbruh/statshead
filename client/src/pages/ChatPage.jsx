@@ -34,7 +34,7 @@ export default function ChatPage() {
   useEffect(() => {
     if (firstUser.current) { firstUser.current = false; return; }
     refreshList();
-    if (activeId.current) navigate('/');
+    if (activeId.current) navigate('/chat');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
 
@@ -71,7 +71,7 @@ export default function ChatPage() {
 
   const remove = async (cid) => {
     await api.deleteConversation(cid).catch(() => {});
-    if (cid === activeId.current) navigate('/');
+    if (cid === activeId.current) navigate('/chat');
     refreshList();
   };
 

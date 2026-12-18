@@ -3,12 +3,12 @@ import useAuth from '../../hooks/useAuth.jsx';
 import { USE_MOCK } from '../../services/api.js';
 
 const links = [
-  { to: '/', label: 'Chat', end: true },
   { to: '/players', label: 'Players' },
   { to: '/compare', label: 'Compare' },
   { to: '/leaders', label: 'Leaders' },
   { to: '/filter', label: 'Stat filter' },
   { to: '/teams', label: 'Teams' },
+  { to: '/chat', label: 'Ask AI' },
 ];
 
 export default function Layout() {
