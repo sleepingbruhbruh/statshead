@@ -13,6 +13,27 @@ const POSITIONS = [
   { value: 'F', label: 'Forwards (F)' },
   { value: 'C', label: 'Centers (C)' },
 ];
+// Values are NBA.com award names (see nba-service/app/players.py).
+const AWARDS = [
+  { value: '', label: 'Any accolades' },
+  { value: 'Hall of Fame Inductee', label: 'Hall of Fame' },
+  { value: 'NBA Champion', label: 'NBA Champion' },
+  { value: 'NBA Most Valuable Player', label: 'MVP' },
+  { value: 'NBA Finals Most Valuable Player', label: 'Finals MVP' },
+  { value: 'NBA Defensive Player of the Year', label: 'Defensive Player of the Year' },
+  { value: 'NBA Rookie of the Year', label: 'Rookie of the Year' },
+  { value: 'NBA Sixth Man of the Year', label: 'Sixth Man of the Year' },
+  { value: 'NBA Most Improved Player', label: 'Most Improved Player' },
+  { value: 'NBA Clutch Player of the Year', label: 'Clutch Player of the Year' },
+  { value: 'All-NBA', label: 'All-NBA' },
+  { value: 'All-Defensive Team', label: 'All-Defensive' },
+  { value: 'NBA All-Star', label: 'All-Star' },
+  { value: 'NBA All-Star Most Valuable Player', label: 'All-Star Game MVP' },
+  { value: 'Conference Finals Most Valuable Player', label: 'Conference Finals MVP' },
+  { value: 'NBA Cup Most Valuable Player', label: 'NBA Cup MVP' },
+  { value: 'All-Rookie Team', label: 'All-Rookie' },
+  { value: 'Olympic Gold Medal', label: 'Olympic gold' },
+];
 const field = 'rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm';
 const pageBtn = 'rounded-lg border border-slate-700 px-3 py-1.5 hover:border-brand-500 disabled:opacity-40 disabled:hover:border-slate-700';
 
@@ -42,9 +63,10 @@ export default function PlayerBrowser({ onToggle, selectedIds, canAdd = true }) 
   const [scope, setScope] = useState('current');
   const [position, setPosition] = useState('');
   const [team, setTeam] = useState('');
+  const [award, setAward] = useState('');
   const [page, setPage] = useState(1);
 
-  const list = useAsync(() => api.listPlayers({ scope, position, team, page, limit: PER_PAGE }), [scope, position, team, page]);
+  const list = useAsync(() => api.listPlayers({ scope, position, team, award, page, limit: PER_PAGE }), [scope, position, team, award, page]);
   const teams = useAsync(() => api.getTeams(), []);
   const teamOptions = [...(teams.data || [])].sort((a, b) => a.name.localeCompare(b.name));
   const data = list.data;
@@ -101,6 +123,9 @@ export default function PlayerBrowser({ onToggle, selectedIds, canAdd = true }) 
           <select value={team} onChange={filter(setTeam)} className={field} aria-label="Team">
             <option value="">All teams</option>
             {teamOptions.map((t) => <option key={t.id} value={t.abbreviation}>{t.name}</option>)}
+          </select>
+          <select value={award} onChange={filter(setAward)} className={field} aria-label="Accolade">
+            {AWARDS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
         </div>
       )}

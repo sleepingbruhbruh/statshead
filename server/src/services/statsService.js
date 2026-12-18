@@ -3,6 +3,7 @@ const nba = require('./nbaService');
 const Player = require('../models/Player');
 const PlayerStats = require('../models/PlayerStats');
 const Cache = require('../models/Cache');
+const PlayerAward = require('../models/PlayerAward');
 const HttpError = require('../utils/HttpError');
 const { currentSeason } = require('../utils/season');
 const { ADVANCED_STATS, LOWER_IS_BETTER, VOLUME_FLOOR } = require('../utils/stats');
@@ -22,26 +23,38 @@ async function searchPlayers(q, limit = 20) {
 }
 
 // Major career awards (MVP, All-NBA, All-Star, ...), grouped by award, most prestigious first.
-// Cached like every NBA service response, and also kept on the player's MongoDB document.
+// Cached like every NBA service response, and also written to the playerawards collection used for filtering.
 async function getPlayerAwards(id) {
   const res = await nba.getPlayerAwards(id);
   if (!res.stale) {
-    Player.updateOne({ playerId: Number(id) }, { accolades: res.data, accoladesFetchedAt: res.lastUpdated })
-      .catch((err) => console.warn('Player accolades update failed:', err.message));
+    PlayerAward.updateOne(
+      { playerId: Number(id) },
+      { accolades: res.data, awards: res.data.map((a) => a.award), updatedAt: res.lastUpdated },
+      { upsert: true }
+    ).catch((err) => console.warn('Player awards update failed:', err.message));
   }
   return { playerId: Number(id), accolades: res.data, ...meta(res) };
 }
 
+async function awardWinners(award) {
+  const ids = await PlayerAward.distinct('playerId', { awards: award });
+  if (!ids.length && !(await PlayerAward.exists({}))) {
+    throw new HttpError(503, 'Award data is not loaded yet: run nba-service/scripts/build_awards.py');
+  }
+  return new Set(ids);
+}
+
 // Paginated player directory. scope: 'current' (on a roster now) or 'all' (all time); position: G, F or C;
-// team: abbreviation, matching only players on that team's roster now (retired players' team is just their last one).
-async function listPlayers({ scope = 'current', position, team, page = 1, limit = 20 } = {}) {
-  const res = await nba.getPlayerIndex();
+// team: abbreviation, matching only players on that team's roster now (retired players' team is just their last one);
+// award: an NBA.com award name such as 'NBA Most Valuable Player', matching players who have won it at least once.
+async function listPlayers({ scope = 'current', position, team, award, page = 1, limit = 20 } = {}) {
+  const [res, winners] = await Promise.all([nba.getPlayerIndex(), award ? awardWinners(award) : null]);
   const rows = res.data.filter((p) => (scope === 'all' || p.is_active) && (!position || p.positions.includes(position))
-    && (!team || (p.is_active && p.team === team)));
+    && (!team || (p.is_active && p.team === team)) && (!winners || winners.has(p.id)));
   const pages = Math.max(1, Math.ceil(rows.length / limit));
   const current = Math.min(page, pages);
   return {
-    scope, position: position || null, team: team || null, page: current, limit, total: rows.length, pages,
+    scope, position: position || null, team: team || null, award: award || null, page: current, limit, total: rows.length, pages,
     players: rows.slice((current - 1) * limit, current * limit).map(({ last_name, ...p }) => p),
     ...meta(res),
   };

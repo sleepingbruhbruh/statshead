@@ -58,7 +58,7 @@ const live = {
 
   // Players
   // { scope: 'current'|'all', position: 'G'|'F'|'C', team: 'BOS', page, limit } -> { players, page, pages, total }
-  listPlayers: ({ scope, position, team, page, limit = 20 } = {}) => request(`/players${qs({ scope, position, team, page, limit })}`),
+  listPlayers: ({ scope, position, team, award, page, limit = 20 } = {}) => request(`/players${qs({ scope, position, team, award, page, limit })}`),
   searchPlayers: (q) => request(`/players/search${qs({ q })}`),
   getPlayer: (id) => request(`/players/${id}`),
   getPlayerStats: (id, season, seasonType) => request(`/players/${id}/stats${qs({ season, seasonType })}`),

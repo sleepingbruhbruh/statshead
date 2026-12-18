@@ -120,15 +120,16 @@ export async function searchPlayers(q) {
   const t = (q || '').toLowerCase();
   return PLAYERS.filter((p) => p.name.toLowerCase().includes(t));
 }
-export async function listPlayers({ scope = 'current', position, team, page = 1, limit = 20 } = {}) {
+export async function listPlayers({ scope = 'current', position, team, award, page = 1, limit = 20 } = {}) {
   await delay(150);
   const rows = PLAYERS
     .map((p) => ({ id: p.id, name: p.name, team: p.team, positions: p.position.split('-'), is_active: true }))
-    .filter((p) => (!position || p.positions.includes(position)) && (!team || p.team === team));
+    .filter((p) => (!position || p.positions.includes(position)) && (!team || p.team === team)
+      && (!award || mockAccolades(p.id).some((a) => a.award === award)));
   const pages = Math.max(1, Math.ceil(rows.length / limit));
   const current = Math.min(page, pages);
   return { scope, position: position || null, team: team || null, page: current, limit, total: rows.length, pages,
-    players: rows.slice((current - 1) * limit, current * limit) };
+    award: award || null, players: rows.slice((current - 1) * limit, current * limit) };
 }
 export async function getPlayer(id) {
   await delay();
@@ -384,15 +385,15 @@ const MOCK_ACCOLADES = {
   2544: [['NBA Champion', 'Champ', 4], ['NBA Most Valuable Player', 'MVP', 4], ['NBA Finals Most Valuable Player', 'FMVP', 4], ['All-NBA', 'All-NBA', 21], ['All-Defensive Team', 'All-Def', 6], ['NBA All-Star', 'All-Star', 22], ['NBA Rookie of the Year', 'ROY', 1]],
   203999: [['NBA Champion', 'Champ', 1], ['NBA Most Valuable Player', 'MVP', 3], ['NBA Finals Most Valuable Player', 'FMVP', 1], ['All-NBA', 'All-NBA', 8], ['NBA All-Star', 'All-Star', 8], ['All-Rookie Team', 'All-Rookie', 1]],
 };
-export async function getPlayerAwards(id) {
-  await delay();
-  const accolades = (MOCK_ACCOLADES[Number(id)] || [['NBA All-Star', 'All-Star', 3], ['All-NBA', 'All-NBA', 2]])
+const mockAccolades = (id) => (MOCK_ACCOLADES[Number(id)] || [['NBA All-Star', 'All-Star', 3], ['All-NBA', 'All-NBA', 2]])
     .map(([award, label, count]) => ({ award, label, count,
       seasons: Array.from({ length: count }, (_, i) => {
         const y = Number(SEASONS.at(-1).slice(0, 4)) - count + 1 + i;
         return { season: `${y}-${String(y + 1).slice(-2)}` };
       }) }));
-  return { playerId: Number(id), accolades, lastUpdated: now() };
+export async function getPlayerAwards(id) {
+  await delay();
+  return { playerId: Number(id), accolades: mockAccolades(id), lastUpdated: now() };
 }
 
 export async function getPlayerSalaries(id) {

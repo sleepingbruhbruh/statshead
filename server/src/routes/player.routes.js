@@ -4,12 +4,13 @@ const validate = require('../middleware/validate');
 const asyncHandler = require('../utils/asyncHandler');
 const { z, season, seasonType, idParam } = require('./schemas');
 
-// Paginated directory: ?scope=current|all&position=G|F|C&team=BOS&page=1&limit=20
+// Paginated directory: ?scope=current|all&position=G|F|C&team=BOS&award=NBA Most Valuable Player&page=1&limit=20
 router.get('/', validate({
   query: z.object({
     scope: z.enum(['current', 'all']).optional(),
     position: z.preprocess((v) => (typeof v === 'string' ? v.toUpperCase() : v), z.enum(['G', 'F', 'C']).optional()),
     team: z.string().trim().toUpperCase().regex(/^[A-Z]{2,4}$/, 'Team must be an abbreviation like BOS').optional(),
+    award: z.string().trim().min(3).max(80).optional(),
     page: z.coerce.number().int().min(1).optional(),
     limit: z.coerce.number().int().min(1).max(100).optional(),
   }),

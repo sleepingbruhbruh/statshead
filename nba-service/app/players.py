@@ -126,14 +126,12 @@ def _accolade_key(description: str):
     return description
 
 
-@router.get("/{player_id}/awards")
-def player_awards(player_id: int):
-    """Major career accolades, grouped: [{award, label, count, seasons: [{season, team}]}]."""
-    data = call_nba_player(playerawards.PlayerAwards, player_id)
+def group_awards(rows: list[dict]) -> list[dict]:
+    """NBA.com PlayerAwards rows -> major accolades, grouped: [{award, label, count, seasons: [{season, team}]}]."""
     order = {desc: i for i, (desc, _) in enumerate(_ACCOLADES)}
     labels = dict(_ACCOLADES)
     groups: dict[str, dict] = {}
-    for r in data.get("PlayerAwards") or []:
+    for r in rows:
         key = _accolade_key(clean(r.get("DESCRIPTION")) or "")
         if key not in order:
             continue
@@ -147,3 +145,9 @@ def player_awards(player_id: int):
     for g in groups.values():
         g["seasons"].sort(key=lambda e: e["season"] or "")
     return sorted(groups.values(), key=lambda g: order[g["award"]])
+
+
+@router.get("/{player_id}/awards")
+def player_awards(player_id: int):
+    """Major career accolades, grouped (see group_awards)."""
+    return group_awards(call_nba_player(playerawards.PlayerAwards, player_id).get("PlayerAwards") or [])
