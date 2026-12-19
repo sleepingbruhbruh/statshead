@@ -4,6 +4,9 @@
   --color-brand-400: #fb923c;
   --color-brand-500: #f97316;
   --color-brand-600: #ea580c;
+  --font-sans: "Roboto", ui-sans-serif, system-ui, sans-serif;
 }
+
+body { font-family: var(--font-sans); }
 
 html, body, #root { height: 100%; }
