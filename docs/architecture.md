@@ -38,7 +38,7 @@ client ──HTTP──> Express ──> MongoDB cache ──(miss / expired)─
   - Leaders require at least half the games of the player with the most games played, plus a volume floor for percentages (e.g. FG% needs 5 FGA per game).
 - `tools/index.js`: the AI tools. Each has a zod schema that is validated before it runs and converted to JSON Schema for the model. Tool errors are returned to the model as data, never thrown.
 - `services/salaryService.js`: player salaries (with league rank and share of the cap) and team payrolls, read from the `salaries` and `salarycaps` collections, which `nba-service/scripts/build_salaries.py` fills.
-- `services/chatService.js` (optional Ask AI page): the function-calling loop on Groq's OpenAI-compatible API via the `openai` SDK (at most 6 rounds per message, last 12 messages as context; malformed tool calls are retried once). A tool can attach a `display` (`table` and/or `chart`) that is stored on the assistant message and rendered by the client.
+- `services/chatService.js` (optional Ask AI page): the function-calling loop on Groq's OpenAI-compatible API via the `openai` SDK (at most 6 rounds per message, last 12 messages as context; malformed tool calls are retried once). A tool can attach a `display` of `blocks` (player/team cards, comparisons, lists; see docs/api.md). `chatService` merges blocks about the same player or team into one card with several sections and stores them on the assistant message; the client renders them in `components/chat/Blocks.jsx` with the site's own components.
 
 ### Client (`client/src`)
 

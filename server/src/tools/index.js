@@ -18,6 +18,16 @@ const slim = (row, extra = []) => Object.fromEntries(
   [...KEY_FIELDS, ...extra].filter((k) => k in row).map((k) => [k, row[k]])
 );
 
+// What the chat shows for a tool result: "blocks" the client draws with the same components as the site's
+// pages. Blocks only reference data by id (the client fetches it) unless the rows came from a custom query.
+const player = (id, extra = {}) => ({ type: 'player', id, ...extra });
+const teamBlock = (id, extra = {}) => ({ type: 'team', id, ...extra });
+const AWARDS = ['Hall of Fame Inductee', 'NBA Champion', 'NBA Most Valuable Player', 'NBA Finals Most Valuable Player',
+  'NBA Defensive Player of the Year', 'NBA Rookie of the Year', 'NBA Sixth Man of the Year', 'NBA Most Improved Player',
+  'NBA Clutch Player of the Year', 'All-NBA', 'All-Defensive Team', 'NBA All-Star', 'NBA All-Star Most Valuable Player',
+  'Conference Finals Most Valuable Player', 'NBA Cup Most Valuable Player', 'All-Rookie Team', 'Olympic Gold Medal'];
+const trendStat = z.enum(['pts', 'reb', 'ast', 'stl', 'blk', 'tov', 'min', 'fg_pct', 'fg3_pct', 'ft_pct']);
+
 const tools = {
   search_players: {
     description: 'Find NBA players (current and historical) by name. Use this first to get a player id.',
@@ -28,7 +38,40 @@ const tools = {
   get_player_info: {
     description: 'Biographical info for a player: team, position, height, weight, country, draft, years active.',
     schema: z.object({ player_id: playerId }),
-    run: async ({ player_id }) => ({ data: await stats.getPlayer(player_id) }),
+    run: async ({ player_id }) => ({ data: await stats.getPlayer(player_id), display: { blocks: [player(player_id, { profile: true })] } }),
+  },
+
+  get_player_awards: {
+    description: "A player's major career accolades grouped by award (MVP, All-NBA, All-Star, championships, ...) with the seasons won.",
+    schema: z.object({ player_id: playerId }),
+    run: async ({ player_id }) => {
+      const a = await stats.getPlayerAwards(player_id);
+      return { data: { accolades: a.accolades }, display: { blocks: [player(player_id, { awards: true })] }, lastUpdated: a.lastUpdated };
+    },
+  },
+
+  list_players: {
+    description: 'Browse the player directory, like the site\'s Players page: filter by current roster or all-time, position, '
+      + 'team and a career accolade (e.g. every MVP winner, every Celtics guard). Returns player names, ids, positions and team.',
+    schema: z.object({
+      scope: z.enum(['current', 'all']).optional().describe('current = on a roster now (default); all = every player ever.'),
+      position: z.enum(['G', 'F', 'C']).optional(),
+      team: z.string().min(2).optional().describe('Team name, nickname or abbreviation. Only matches players on that roster now.'),
+      award: z.enum(AWARDS).optional().describe('Only players who won this at least once.'),
+      page: z.number().int().min(1).optional(),
+      limit: z.number().int().min(1).max(50).optional().describe('Default 20.'),
+    }),
+    run: async ({ team: teamQuery, ...rest }) => {
+      const t = teamQuery ? await stats.resolveTeam(teamQuery) : null;
+      const r = await stats.listPlayers({ ...rest, team: t?.abbreviation, limit: rest.limit ?? 20 });
+      return {
+        data: r,
+        display: r.players.length ? { blocks: [{ type: 'players', total: r.total, rows: r.players, title: [
+          r.award, r.team && `${t.name}`, r.position && `position ${r.position}`, r.scope === 'all' ? 'all time' : 'current players',
+        ].filter(Boolean).join(' · ') }] } : undefined,
+        lastUpdated: r.lastUpdated,
+      };
+    },
   },
 
   get_player_stats: {
@@ -39,23 +82,28 @@ const tools = {
       player_id: playerId,
       season,
       season_type: seasonType,
-      career: z.boolean().optional().describe('true for the full career by season.'),
+      career: z.boolean().optional().describe('true for the full career by season (regular season).'),
+      focus_stats: z.array(trendStat).max(4).optional()
+        .describe('With career=true: the stats the trend chart opens on (default points). Pick the ones the user asked about.'),
+      percentile_trend: z.boolean().optional().describe('With career=true: open the trend chart on league percentiles instead of raw per-game numbers.'),
     }),
-    run: async ({ player_id, season: s, season_type, career }) => {
+    run: async ({ player_id, season: s, season_type, career, focus_stats, percentile_trend }) => {
       if (career) {
         const c = await stats.getCareer(player_id);
-        const cols = ['season', 'team', 'gp', 'min', 'pts', 'reb', 'ast', 'stl', 'blk', 'fg_pct', 'fg3_pct', 'ft_pct'];
+        const cols = ['season', 'team', 'gp', 'pts', 'reb', 'ast', 'stl', 'blk', 'fg_pct', 'fg3_pct'];
         const pickCols = (r) => Object.fromEntries(cols.map((k) => [k, r[k] ?? null]));
         return {
-          data: { ...c, seasons: c.seasons.map(pickCols), playoffs: c.playoffs.map(pickCols) },
-          display: c.seasons.length > 1
-            ? { chart: { type: 'line', xKey: 'season', series: ['pts', 'reb', 'ast'], data: c.seasons.map(pickCols) } }
-            : undefined,
+          data: { seasons: c.seasons.map(pickCols), career: c.career, playoff_seasons: c.playoffs.length },
+          display: { blocks: [player(player_id, { career: { stats: focus_stats, scale: percentile_trend ? 'pct' : 'raw' } })] },
           lastUpdated: c.lastUpdated,
         };
       }
       const row = await stats.getPlayerSeasonStats(player_id, s, season_type);
-      return { data: row, display: { table: { rows: [row] } }, lastUpdated: row.lastUpdated };
+      return {
+        data: row,
+        display: { blocks: [player(player_id, { season: row.season, seasonType: row.seasonType, statLine: true })] },
+        lastUpdated: row.lastUpdated,
+      };
     },
   },
 
@@ -70,22 +118,65 @@ const tools = {
       const cols = ['date', 'matchup', 'result', 'min', 'pts', 'reb', 'ast', 'stl', 'blk', 'fgm', 'fga', 'fg3m', 'fg3a', 'plus_minus'];
       return {
         data: { ...g, games: g.games.map((x) => Object.fromEntries(cols.map((k) => [k, x[k] ?? null]))) },
+        display: g.games.length ? { blocks: [player(player_id, { games: { season: g.season, limit: last_n ?? 10 } })] } : undefined,
         lastUpdated: g.lastUpdated,
       };
     },
   },
 
+  get_player_percentiles: {
+    description: "Where a player ranks among qualified NBA players in one season (0-100 percentile, 100 = best) for points, rebounds, "
+      + 'assists, steals, blocks, turnovers (fewer is better), FG%, 3P%, FT%, TS% and usage. Use for "how good is X", strengths and weaknesses.',
+    schema: z.object({ player_id: playerId, season, season_type: seasonType }),
+    run: async ({ player_id, season: s, season_type }) => {
+      const r = await stats.getPercentiles(player_id, s, season_type);
+      return {
+        data: { name: r.name, season: r.season, min_games: r.minGames, stats: r.stats.map(({ stat, value, percentile, qualified }) => ({ stat, value, percentile, qualified })) },
+        display: { blocks: [player(player_id, { percentiles: { season: r.season } })] },
+        lastUpdated: r.lastUpdated,
+      };
+    },
+  },
+
+  get_player_shot_chart: {
+    description: "A player's shot chart for one season (shown to the user as the site's shot chart). Returns attempts, makes and FG% by court zone.",
+    schema: z.object({ player_id: playerId, season, season_type: seasonType }),
+    run: async ({ player_id, season: s, season_type }) => {
+      const r = await stats.getShots(player_id, s, season_type);
+      return {
+        data: { season: r.season, total_attempts: r.shots.length, total_made: r.shots.filter((x) => x.made).length, zones: r.zones },
+        display: r.shots.length ? { blocks: [player(player_id, { shots: { season: r.season } })] } : undefined,
+        lastUpdated: r.lastUpdated,
+      };
+    },
+  },
+
+  get_career_percentiles: {
+    description: "A player's league percentile in points, rebounds, assists, steals, blocks, turnovers, minutes and shooting percentages "
+      + 'for every season since 1996-97. Use for "how has X ranked over time" questions. Slow: only call when asked about rank over time.',
+    schema: z.object({ player_id: playerId, focus_stats: z.array(trendStat).max(4).optional().describe('Stats the trend chart opens on.') }),
+    run: async ({ player_id, focus_stats }) => {
+      const r = await stats.getCareerPercentiles(player_id);
+      return {
+        data: { seasons: r.seasons.map(({ season, gp, percentiles }) => ({ season, gp, percentiles })) },
+        display: r.seasons.length ? { blocks: [player(player_id, { career: { stats: focus_stats, scale: 'pct' } })] } : undefined,
+        lastUpdated: r.lastUpdated,
+      };
+    },
+  },
+
   compare_players: {
-    description: 'Compare 2-5 players side by side for one season (per-game basic and advanced stats).',
-    schema: z.object({ player_ids: z.array(playerId).min(2).max(5), season, season_type: seasonType }),
-    run: async ({ player_ids, season: s, season_type }) => {
+    description: 'Compare 2-4 players side by side for one season (per-game basic and advanced stats).',
+    schema: z.object({
+      player_ids: z.array(playerId).min(2).max(4), season, season_type: seasonType,
+      focus_stats: z.array(trendStat).max(4).optional().describe('Stats the career trend chart opens on (default points).'),
+    }),
+    run: async ({ player_ids, season: s, season_type, focus_stats }) => {
       const c = await stats.comparePlayers(player_ids, s, season_type);
       const advanced = ['off_rating', 'def_rating', 'net_rating', 'ast_pct', 'tov_pct', 'pie', 'fg3m', 'fg3a'];
       return {
         data: { ...c, players: c.players.map((p) => slim(p, advanced)) },
-        display: c.players.length
-          ? { table: { rows: c.players }, chart: { type: 'bar', xKey: 'name', series: ['pts', 'reb', 'ast'], data: c.players } }
-          : undefined,
+        display: c.players.length > 1 ? { blocks: [{ type: 'compare', ids: c.players.map((p) => p.id), stats: focus_stats }] } : undefined,
         lastUpdated: c.lastUpdated,
       };
     },
@@ -95,15 +186,16 @@ const tools = {
     description: 'Top players in one per-game stat for a season. Players must meet a minimum games played.',
     schema: z.object({
       stat: statKey, season, season_type: seasonType,
+      per_mode: z.enum(['PerGame', 'Totals']).optional().describe('Totals for season totals (e.g. most points scored), default PerGame.'),
       limit: z.number().int().min(1).max(25).optional().describe('Default 10.'),
       min_games: z.number().int().min(0).optional().describe('Minimum games played. Default: half the season so far.'),
     }),
-    run: async ({ stat, season: s, season_type, limit, min_games }) => {
-      const l = await stats.getLeaders({ stat, season: s, seasonType: season_type, limit: limit ?? 10, minGames: min_games });
+    run: async ({ stat, season: s, season_type, per_mode, limit, min_games }) => {
+      const l = await stats.getLeaders({ stat, season: s, seasonType: season_type, perMode: per_mode, limit: limit ?? 10, minGames: min_games });
       return {
         data: { ...l, rows: l.rows.map((r) => slim(r, [stat])) },
         display: l.rows.length
-          ? { table: { rows: l.rows }, chart: { type: 'bar', xKey: 'name', series: [stat], data: l.rows } }
+          ? { blocks: [{ type: 'leaders', stat, season: l.season, perMode: l.perMode, total: l.total, rows: l.rows.map((r) => slim(r, [stat])) }] }
           : undefined,
         lastUpdated: l.lastUpdated,
       };
@@ -133,7 +225,9 @@ const tools = {
       const extra = conditions.map((c) => c.stat);
       return {
         data: { ...q, rows: q.rows.map((r) => slim(r, extra)) },
-        display: q.rows.length ? { table: { rows: q.rows } } : undefined,
+        display: q.rows.length
+          ? { blocks: [{ type: 'query', season: q.season, conditions, total: q.total, rows: q.rows.map((r) => slim(r, extra)) }] }
+          : undefined,
         lastUpdated: q.lastUpdated,
       };
     },
@@ -148,7 +242,7 @@ const tools = {
     run: async ({ team, season: s, season_type }) => {
       const t = await stats.resolveTeam(team);
       const data = await stats.getTeamStats(t.id, s, season_type);
-      return { data, lastUpdated: data.lastUpdated };
+      return { data, display: { blocks: [teamBlock(t.id, { season: data.season ?? s, seasonType: season_type })] }, lastUpdated: data.lastUpdated };
     },
   },
 
@@ -167,7 +261,7 @@ const tools = {
       }));
       return {
         data: { team: t.name, season: r.season, coaches: r.coaches.filter((c) => c.type === 'Head Coach'), players: rows },
-        display: rows.length ? { table: { rows } } : undefined,
+        display: rows.length ? { blocks: [teamBlock(t.id, { season: r.season, seasonType: season_type, roster: true })] } : undefined,
         lastUpdated: r.lastUpdated,
       };
     },
@@ -182,7 +276,7 @@ const tools = {
       const r = await stats.getPlayerSalaries(player_id);
       return {
         data: { seasons_covered: r.seasonsCovered, salaries: r.salaries },
-        display: r.salaries.length ? { table: { rows: r.salaries.map(({ team_id, ...row }) => row) } } : undefined, // eslint-disable-line no-unused-vars
+        display: r.salaries.length ? { blocks: [player(player_id, { salary: true })] } : undefined,
         lastUpdated: r.lastUpdated,
       };
     },
@@ -201,7 +295,7 @@ const tools = {
       const rows = r.players.map((p) => ({ name: p.name, salary: p.salary }));
       return {
         data: { team: t.name, season: r.season, seasons_covered: r.seasonsCovered, total: r.total, cap: r.cap, players: rows },
-        display: rows.length ? { table: { rows } } : undefined,
+        display: rows.length ? { blocks: [teamBlock(t.id, { season: r.season, payroll: true })] } : undefined,
         lastUpdated: r.lastUpdated,
       };
     },
@@ -223,7 +317,7 @@ const tools = {
       }));
       return {
         data: { team: t.name, season: r.season, games: rows },
-        display: rows.length ? { table: { rows } } : undefined,
+        display: rows.length ? { blocks: [teamBlock(t.id, { season: r.season, seasonType: season_type, games: last_n ?? 10 })] } : undefined,
         lastUpdated: r.lastUpdated,
       };
     },
@@ -231,10 +325,19 @@ const tools = {
 };
 
 // "tools" array in the OpenAI-compatible format Groq accepts.
-const definitions = Object.entries(tools).map(([name, t]) => {
-  const { $schema, ...parameters } = z.toJSONSchema(t.schema); // eslint-disable-line no-unused-vars
-  return { type: 'function', function: { name, description: t.description, parameters } };
-});
+// The definitions are sent with every model call, so drop schema noise that only costs tokens.
+const compact = (node) => {
+  if (Array.isArray(node)) return node.map(compact);
+  if (node && typeof node === 'object') {
+    return Object.fromEntries(Object.entries(node)
+      .filter(([k]) => k !== 'additionalProperties' && k !== '$schema')
+      .map(([k, v]) => [k, compact(v)]));
+  }
+  return node;
+};
+const definitions = Object.entries(tools).map(([name, t]) => ({
+  type: 'function', function: { name, description: t.description, parameters: compact(z.toJSONSchema(t.schema)) },
+}));
 
 // Validates and runs a tool call. Errors go back to the model as data, never thrown.
 async function runTool(name, rawArgs) {

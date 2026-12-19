@@ -67,16 +67,16 @@ function DashSample({ dash, color = '#cbd5e1' }) {
 // Career per-game trends, one combined chart with a stat picker (PPG by default).
 // players: [{ id, name, color }]; careers: each player's regular-season rows (oldest first), same order.
 // One player: one color per stat. Several: one color per player, one dash pattern per stat.
-export default function CareerTrends({ players, careers, height = 320 }) {
-  const [stats, setStats] = useState(['pts']);
+export default function CareerTrends({ players, careers, height = 320, initialStats, initialScale = 'raw' }) {
+  const [stats, setStats] = useState(initialStats?.length ? initialStats.slice(0, MAX_STATS) : ['pts']);
   const [mode, setMode] = useState('season');
-  const [scale, setScale] = useState('raw');
+  const [scale, setScale] = useState(initialScale);
   const multi = players.length > 1;
   const pctMode = scale === 'pct';
 
   // Fetched the first time the scale toggle is hovered/focused or percentile mode is picked;
   // useAsync keeps it while switching back and forth.
-  const [wantPct, setWantPct] = useState(false);
+  const [wantPct, setWantPct] = useState(initialScale === 'pct');
   const ids = players.map((p) => p.id).join(',');
   const pct = useAsync(
     () => (wantPct ? Promise.all(players.map((p) => api.getPlayerCareerPercentiles(p.id))) : Promise.resolve(null)),

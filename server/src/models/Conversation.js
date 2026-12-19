@@ -3,8 +3,11 @@ const mongoose = require('mongoose');
 const messageSchema = new mongoose.Schema(
   {
     role: { type: String, enum: ['user', 'assistant'], required: true },
-    content: { type: String, required: true },
-    // Optional visualizations built from tool results (see tools/index.js).
+    // May be empty when the visuals alone answer the question.
+    content: { type: String, default: '' },
+    // Visuals shown with an answer: player/team cards, charts, lists (see tools/index.js and chatService).
+    blocks: { type: [mongoose.Schema.Types.Mixed], default: undefined },
+    // Older messages: a plain table / chart built from tool results.
     table: { type: mongoose.Schema.Types.Mixed, default: undefined },
     chart: { type: mongoose.Schema.Types.Mixed, default: undefined },
     lastUpdated: { type: Date, default: undefined },

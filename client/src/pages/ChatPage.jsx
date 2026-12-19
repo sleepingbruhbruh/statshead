@@ -7,10 +7,10 @@ import ChatInput from '../components/chat/ChatInput.jsx';
 import useAuth from '../hooks/useAuth.jsx';
 
 const EXAMPLES = [
-  'How many points per game does Stephen Curry average this season?',
+  'Tell me about Stephen Curry, with his shot chart.',
   'Compare LeBron James and Nikola Jokic.',
+  'Show the Celtics roster and salary breakdown.',
   'Who are the top 10 players in assists this season?',
-  'Find players averaging at least 25 PPG, 5 RPG, and 5 APG.',
 ];
 
 export default function ChatPage() {
@@ -80,13 +80,13 @@ export default function ChatPage() {
       <ConversationList conversations={conversations} onDelete={remove} />
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex-1 overflow-y-auto">
-          <div className="mx-auto max-w-3xl space-y-4 px-4 py-6">
+          <div className="mx-auto max-w-5xl space-y-4 px-4 py-6">
             {messages.length === 0 && !sending && (
               <div className="py-16 text-center">
                 <div className="text-5xl">🏀</div>
                 <h1 className="mt-4 text-2xl font-bold">Ask StatsHead anything about the NBA</h1>
                 <p className="mt-2 text-sm text-slate-400">
-                  Player stats, comparisons, league leaders and custom stat filters, in plain English.
+                  Players, teams, comparisons, trends, shot charts, salaries and league leaders, in plain English.
                 </p>
                 <div className="mt-8 grid gap-2 sm:grid-cols-2">
                   {EXAMPLES.map((ex) => (
@@ -107,7 +107,7 @@ export default function ChatPage() {
           </div>
         </div>
         <div className="border-t border-slate-800 bg-slate-950 p-4">
-          <div className="mx-auto max-w-3xl">
+          <div className="mx-auto max-w-5xl">
             <ChatInput onSend={send} disabled={sending} />
           </div>
         </div>

@@ -96,5 +96,17 @@ All chat routes need either a bearer token or an `X-Guest-Id` header (a UUID gen
 | GET | `/chat/:id` | `{ id, title, createdAt, updatedAt, messages }` |
 | DELETE | `/chat/:id` | `204` |
 
-An assistant message is `{ role: "assistant", content, table?, chart?, lastUpdated? }` where
-`table = { rows: [...] }` and `chart = { type: "bar" | "line", xKey, series: [statKey...], data: [...] }`.
+An assistant message is `{ role: "assistant", content, blocks?, lastUpdated? }`. `blocks` (max 4) are the visuals the
+client draws with the same components as the site's pages:
+
+| `type` | Fields | Shown as |
+|---|---|---|
+| `player` | `id`, `season?`, `seasonType?`, and optional sections `career: { stats?, scale? }`, `percentiles: { season }`, `shots: { season }`, `salary`, `games: { season }` | Player card (photo, team, accolades, stat line) plus the requested sections |
+| `team` | `id`, `season?`, `seasonType?`, optional `roster`, `payroll`, `games` | Team card (logo, record, ranks) plus team stats / roster / salary breakdown / game log with rating trends |
+| `compare` | `ids`, `stats?` | Compare page: overlaid career trends and percentile radar |
+| `leaders` | `stat`, `season`, `perMode`, `total`, `rows` | Leaders list with faces and team logos |
+| `query` | `season`, `conditions`, `total`, `rows` | Table of players matching the stat filters |
+| `players` | `title`, `total`, `rows` | Player directory list |
+
+Blocks refer to players and teams by id and the client fetches the data from the endpoints above. Messages saved earlier may
+instead carry `table = { rows }` and `chart = { type, xKey, series, data }`.

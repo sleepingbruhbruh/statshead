@@ -70,12 +70,10 @@ export async function sendMessage(message, conversationId) {
   );
   let reply;
   if (mentioned.length >= 2) {
-    const rows = mentioned.map((p) => ({ name: p.name, ...career(p.id).at(-1) }));
     reply = {
       role: 'assistant',
-      content: `Here is a ${SEASONS.at(-1)} comparison of ${mentioned.map((p) => p.name).join(' and ')}. (Sample data — connect the backend for real stats.)`,
-      table: { rows },
-      chart: { type: 'bar', xKey: 'name', series: ['pts', 'reb', 'ast'], data: rows },
+      content: `Here is a comparison of ${mentioned.map((p) => p.name).join(' and ')}. (Sample data — connect the backend for real stats.)`,
+      blocks: [{ type: 'compare', ids: mentioned.map((p) => p.id).slice(0, 4) }],
     };
   } else if (mentioned.length === 1) {
     const p = mentioned[0];
@@ -83,7 +81,7 @@ export async function sendMessage(message, conversationId) {
     reply = {
       role: 'assistant',
       content: `${p.name} is averaging ${s.pts} PPG, ${s.reb} RPG and ${s.ast} APG in ${s.season}. (Sample data — connect the backend for real stats.)`,
-      table: { rows: [{ name: p.name, ...s }] },
+      blocks: [{ type: 'player', id: p.id, season: s.season, statLine: true, career: {}, percentiles: { season: s.season } }],
     };
   } else {
     reply = {

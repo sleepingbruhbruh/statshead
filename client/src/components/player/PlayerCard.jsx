@@ -43,7 +43,7 @@ const TOP_AWARDS = new Set([
 
 const seasonsText = (a) => a.seasons.map((s) => (s.team ? `${s.season} (${s.team})` : s.season)).join(', ');
 
-function Accolades({ items }) {
+export function Accolades({ items }) {
   if (!items?.length) return null;
   return (
     <ul className="flex flex-wrap gap-1.5 border-t border-slate-800 pt-4" aria-label="Accolades">
