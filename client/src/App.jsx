@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route } from 'react-router-dom';
 import Layout from './components/layout/Layout.jsx';
 import ChatPage from './pages/ChatPage.jsx';
 import PlayersPage from './pages/PlayersPage.jsx';
@@ -9,13 +9,14 @@ import FullLeadersPage from './pages/FullLeadersPage.jsx';
 import QueryPage from './pages/QueryPage.jsx';
 import TeamsPage from './pages/TeamsPage.jsx';
 import TeamPage from './pages/TeamPage.jsx';
+import HomePage from './pages/HomePage.jsx';
 import AuthPage from './pages/AuthPage.jsx';
 
 export default function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route path="/" element={<Navigate to="/players" replace />} />
+        <Route path="/" element={<HomePage />} />
         <Route path="/chat" element={<ChatPage />} />
         <Route path="/chat/:id" element={<ChatPage />} />
         <Route path="/players" element={<PlayersPage />} />
