@@ -141,9 +141,9 @@ export default function FullLeadersPage() {
                       <button
                         onClick={() => onHeader(c)}
                         title={`Rank by ${LEADER_COLUMN_LABELS[c]}`}
-                        className={c === stat ? 'font-semibold text-brand-400' : 'hover:text-slate-200'}
+                        className={`whitespace-nowrap ${c === stat ? 'font-semibold text-brand-400' : 'hover:text-slate-200'}`}
                       >
-                        {LEADER_COLUMN_LABELS[c]}{c === stat && (shownDir === 'asc' ? ' ▲' : ' ▼')}
+                        {LEADER_COLUMN_LABELS[c]}{c === stat && (shownDir === 'asc' ? '\u00A0▲' : '\u00A0▼')}
                       </button>
                     </th>
                   ))}
@@ -151,9 +151,9 @@ export default function FullLeadersPage() {
               </thead>
               <tbody className="divide-y divide-white/[0.08]">
                 {shown.map((r) => (
-                  <tr key={r.id} className="hover:bg-slate-800/50">
+                  <tr key={r.id} className="group hover:bg-slate-800/50">
                     <td className="px-3 py-2 text-slate-500">{r.rank}</td>
-                    <td className="sticky left-0 whitespace-nowrap bg-slate-900 px-3 py-2">
+                    <td className="sticky left-0 whitespace-nowrap bg-slate-900 px-3 py-2 group-hover:bg-[#162033]">
                       <Link to={`/players/${r.id}`} className="font-medium text-slate-100 hover:text-brand-400">{r.name}</Link>
                       <TeamLogo abbr={r.team} size="size-4" className="ml-1.5 align-[-2px]" />
                     </td>
