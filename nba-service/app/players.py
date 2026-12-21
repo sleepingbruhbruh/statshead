@@ -137,6 +137,9 @@ def group_awards(rows: list[dict]) -> list[dict]:
             continue
         g = groups.setdefault(key, {"award": key, "label": labels[key], "count": 0, "seasons": []})
         entry = {"season": clean(r.get("SEASON"))}
+        # NBA.com can list one honour twice in a season (e.g. All-Rookie First/Second Team rows), but it is won once a season.
+        if entry["season"] and any(s["season"] == entry["season"] for s in g["seasons"]):
+            continue
         team_no = str(clean(r.get("ALL_NBA_TEAM_NUMBER")) or "").strip()
         if team_no in _ORDINAL:
             entry["team"] = _ORDINAL[team_no]

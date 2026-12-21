@@ -10,7 +10,7 @@ export default function PlayersPage() {
       <Card>
         <PlayerSearch onSelect={(p) => navigate(`/players/${p.id}`)} placeholder="Type a player name, e.g. Curry" />
       </Card>
-      <PlayerBrowser withStatFilter />
+      <PlayerBrowser withStatFilter readUrl />
     </Page>
   );
 }

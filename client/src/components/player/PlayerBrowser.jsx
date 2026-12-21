@@ -48,10 +48,10 @@ function RowContent({ p, scope, teamAbbr }) {
 // selectedIds marks the rows already picked, and canAdd = false stops new picks (selection full).
 // withStatFilter adds a "Stats" button that opens per-game stat thresholds. Matching players are then shown
 // as the same face / name / team rows (the team dropdown still narrows them).
-export default function PlayerBrowser({ onToggle, selectedIds, canAdd = true, withStatFilter = false }) {
+export default function PlayerBrowser({ onToggle, selectedIds, canAdd = true, withStatFilter = false, readUrl = false }) {
   const [page, setPage] = useState(1);
   // Changing any filter starts again from page 1.
-  const f = usePlayerFilters({ withStatFilter, onChange: () => setPage(1) });
+  const f = usePlayerFilters({ withStatFilter, readUrl, onChange: () => setPage(1) });
   const { scope, team, statActive } = f;
 
   const list = useAsync(() => api.listPlayers({ scope, position: f.position, team, awards: f.awardsParam, sort: f.sort, page, limit: PER_PAGE }), [scope, f.position, team, f.awardsParam, f.sort, page]);

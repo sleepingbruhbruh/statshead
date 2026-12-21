@@ -54,11 +54,18 @@ const awardLabel = (v) => AWARDS.find((o) => o.value === v)?.label || v;
 //   onChange      called whenever a tag or the sorter changes, e.g. to go back to page 1
 // Returns the current values, the stat results (statData / statRows, sorted), and two pieces of UI to place:
 // `bar` (all the controls) and `panel` (the stat filter form, when open).
-export default function usePlayerFilters({ withStatFilter = false, defaultScope = 'current', showScope = true, showSort = true, season, statLimit, onChange } = {}) {
-  const [scope, setScopeRaw] = useState(defaultScope);
+export default function usePlayerFilters({ withStatFilter = false, defaultScope = 'current', showScope = true, showSort = true, season, statLimit, onChange, readUrl = false } = {}) {
+  // With readUrl, a link like /players?award=NBA Champion&min=2 opens with that accolade already filtered (all-time players).
+  const [initial] = useState(() => {
+    if (!readUrl) return null;
+    const q = new URLSearchParams(window.location.search);
+    const award = q.get('award');
+    return award ? { award, min: Math.max(1, Math.floor(Number(q.get('min'))) || 1) } : null;
+  });
+  const [scope, setScopeRaw] = useState(initial ? 'all' : defaultScope);
   const [position, setPositionRaw] = useState('');
   const [team, setTeamRaw] = useState('');
-  const [awards, setAwards] = useState([]); // [{ award, min }]: every one must have been won at least min times
+  const [awards, setAwards] = useState(initial ? [initial] : []); // [{ award, min }]: every one must have been won at least min times
   const [sort, setSortRaw] = useState('');
   const [statSort, setStatSort] = useState(''); // '', 'name' or 'stat:direction', e.g. 'pts:desc'
   const [statOpen, setStatOpen] = useState(false);

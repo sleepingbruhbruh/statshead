@@ -16,7 +16,7 @@ function Headshot({ id, name, jersey }) {
 function Field({ label, children }) {
   return (
     <div>
-      <dt className="text-[11px] uppercase tracking-wider text-slate-500">{label}</dt>
+      <dt className="text-[11px]  text-slate-500">{label}</dt>
       <dd className="mt-0.5 font-semibold text-slate-100">{children ?? '—'}</dd>
     </div>
   );
@@ -46,16 +46,18 @@ const seasonsText = (a) => a.seasons.map((s) => (s.team ? `${s.season} (${s.team
 export function Accolades({ items }) {
   if (!items?.length) return null;
   return (
-    <ul className="flex flex-wrap gap-1.5 border-t border-slate-800 pt-4" aria-label="Accolades">
+    <ul className="flex flex-wrap gap-1.5 border-t border-white/[0.08] pt-4" aria-label="Accolades">
       {items.map((a) => (
-        <li
-          key={a.award}
-          title={`${a.award}: ${seasonsText(a)}`}
-          className={`cursor-default rounded-md border px-2 py-0.5 text-xs font-semibold ${TOP_AWARDS.has(a.award)
-            ? 'border-amber-400/40 bg-amber-400/10 text-amber-300'
-            : 'border-slate-700 bg-slate-800 text-slate-200'}`}
-        >
-          {a.count > 1 && <span className="tabular-nums">{a.count}× </span>}{a.label}
+        <li key={a.award}>
+          <Link
+            to={`/players?${new URLSearchParams({ award: a.award, min: String(a.count || 1) })}`}
+            title={`${a.award}: ${seasonsText(a)}. Find players with ${a.count || 1}+`}
+            className={`block rounded-md border px-2 py-0.5 text-xs font-semibold transition-colors hover:brightness-125 ${TOP_AWARDS.has(a.award)
+              ? 'border-amber-400/40 bg-amber-400/10 text-amber-300'
+              : 'border-white/10 bg-slate-800 text-slate-200'}`}
+          >
+            {a.count > 1 && <span className="tabular-nums">{a.count}× </span>}{a.label}
+          </Link>
         </li>
       ))}
     </ul>
@@ -69,30 +71,30 @@ export default function PlayerCard({ player: p, accolades }) {
   const playerAge = p.is_active ? age(p.birthdate) : null;
 
   return (
-    <aside className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
+    <aside className="overflow-hidden rounded-xl border border-white/[0.08] bg-slate-900">
       <Headshot id={p.id} name={p.name} jersey={p.jersey} />
       <div className="space-y-5 p-5">
         <div>
-          <h1 className="text-2xl font-extrabold uppercase leading-tight tracking-wide">{p.name}</h1>
+          <h1 className="text-2xl font-extrabold leading-tight tracking-tight">{p.name}</h1>
           {p.is_active && p.team_name ? (
             p.team_id
               ? (
-                <Link to={`/teams/${p.team_id}`} className="mt-1 flex items-center gap-2 font-semibold uppercase tracking-wide text-brand-400 hover:underline">
+                <Link to={`/teams/${p.team_id}`} className="mt-1 flex items-center gap-2 font-semibold  text-brand-400 hover:underline">
                   <TeamLogo abbr={p.team} size="size-7" />{p.team_name}
                 </Link>
               ) : (
-                <p className="mt-1 flex items-center gap-2 font-semibold uppercase tracking-wide text-brand-400">
+                <p className="mt-1 flex items-center gap-2 font-semibold  text-brand-400">
                   <TeamLogo abbr={p.team} size="size-7" />{p.team_name}
                 </p>
               )
           ) : (
-            <p className="mt-1 text-sm uppercase tracking-wide text-slate-500">{p.is_active ? 'Free agent' : 'No team'}</p>
+            <p className="mt-1 text-sm  text-slate-500">{p.is_active ? 'Free agent' : 'No team'}</p>
           )}
         </div>
 
         <Accolades items={accolades} />
 
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-4 border-t border-slate-800 pt-4 text-sm">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-4 border-t border-white/[0.08] pt-4 text-sm">
           <Field label="Born">
             {born(p.birthdate)}
             {playerAge != null && <span className="font-normal text-slate-400"> ({playerAge})</span>}
@@ -104,7 +106,7 @@ export default function PlayerCard({ player: p, accolades }) {
           <Field label="Experience">{p.from_year ? `${p.from_year}–${p.is_active ? 'now' : p.to_year}` : null}</Field>
         </dl>
 
-        <dl className="grid grid-cols-1 gap-y-4 border-t border-slate-800 pt-4 text-sm">
+        <dl className="grid grid-cols-1 gap-y-4 border-t border-white/[0.08] pt-4 text-sm">
           <Field label="Draft">{draft}</Field>
           <Field label="School">{p.school}</Field>
           <Field label="Country">{p.country}</Field>
