@@ -132,7 +132,7 @@ export default function PlayerPage() {
                   <PercentileRadar data={percentiles.data} />
                   <p className="mt-4 text-xs text-slate-500">
                     {percentiles.data.noLeagueData
-                      ? `League-wide data starts in ${FIRST_LEAGUE_SEASON}, so percentiles for ${percentiles.data.season} are shown as 0. Per-game values are from the player's season line (N/A where not recorded).`
+                      ? `Note: percentile data only exists from ${FIRST_LEAGUE_SEASON} onward, so percentiles for ${percentiles.data.season} are shown as 0. Per-game values come from the player's season line (N/A where not recorded).`
                       : `Rank among players with at least ${percentiles.data.minGames} games in ${percentiles.data.season} (100 = best; for TOV, fewer is better). * below the games or shot-volume minimum.`}
                     {' '}<Updated at={percentiles.data.lastUpdated} />
                   </p>

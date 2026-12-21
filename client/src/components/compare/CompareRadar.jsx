@@ -131,17 +131,21 @@ export default function CompareRadar({ players, careers }) {
               <tbody>
                 {points.map((r) => {
                   const best = Math.max(...shown.map((p) => r[`p${p.i}`] ?? -1));
+                  // Raw best is separate from percentile best (fewer turnovers is better).
+                  const vals = shown.map((p) => r[`v${p.i}`]).filter((x) => x != null);
+                  const bestRaw = vals.length ? (r.stat === 'tov' ? Math.min(...vals) : Math.max(...vals)) : null;
                   return (
                     <tr key={r.stat} className="border-t border-white/[0.08]">
                       <td className="px-2 py-1.5 font-medium text-slate-300">{r.label}</td>
                       {shown.map((p) => {
                         const v = r[`p${p.i}`];
+                        const raw = r[`v${p.i}`];
                         return (
                           <td key={p.id} className="px-2 py-1.5 text-right">
-                            <span className={v != null && v === best && shown.length > 1 ? 'font-bold text-slate-50' : 'text-slate-300'}>
+                            <span className={raw != null && raw === bestRaw && shown.length > 1 ? 'font-bold text-slate-50' : 'text-slate-300'}>
                               {showValue(r.stat, r[`v${p.i}`])}
                             </span>
-                            <span className="ml-1.5 text-xs text-slate-500">
+                            <span className={`ml-1.5 text-xs ${v != null && v === best && shown.length > 1 ? 'font-bold text-slate-50' : 'text-slate-500'}`}>
                               ({v ?? 'N/A'})
                               {r[`q${p.i}`] === false && v != null && <span className="ml-0.5 text-amber-400" title="Below the games or volume minimum">*</span>}
                             </span>
@@ -155,8 +159,13 @@ export default function CompareRadar({ players, careers }) {
             </table>
             <p className="mt-3 text-xs text-slate-500">
               Per-game value, with the percentile among players that season in parentheses (100 = best; for TOV, fewer is better).
-              Bold is the best of the group. * below the games or shot-volume minimum.
+              Bold marks the best raw value and the best percentile of the group, separately. * below the games or shot-volume minimum.
             </p>
+            {shown.some((p) => sets[p.i].noLeagueData) && (
+              <p className="mt-1 text-xs text-slate-500">
+                Note: percentile data only exists from {FIRST_LEAGUE_SEASON} onward, so seasons before that show N/A (0 on the chart).
+              </p>
+            )}
           </div>
         </div>
       )}
