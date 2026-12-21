@@ -335,6 +335,12 @@ async function resolveTeam(query) {
   return team;
 }
 
+// Every team's stats for a season (per game or season totals), with each team's abbreviation for its logo.
+async function getLeagueTeams(season, seasonType = REGULAR, perMode = 'PerGame') {
+  const res = await nba.getLeagueTeams(season || currentSeason(), seasonType, perMode);
+  return { season: res.data.season, seasonType, perMode, total: res.data.rows.length, rows: res.data.rows, ...meta(res) };
+}
+
 async function getTeamStats(id, season, seasonType = REGULAR) {
   const res = await nba.getTeamStats(id, season, seasonType);
   return { ...res.data, ...meta(res) };
@@ -368,5 +374,5 @@ module.exports = {
   getPlayerSalaries, getTeamPayroll,
   getTeamRoster, getTeamGames, getStandings,
   searchPlayers, listPlayers, getPlayer, getPlayerAwards, getCareer, getPlayerSeasonStats, getGames, getShots, comparePlayers,
-  getPercentiles, getCareerPercentiles, getLeaders, queryPlayers, getTeams, resolveTeam, getTeamStats,
+  getPercentiles, getCareerPercentiles, getLeaders, getLeagueTeams, queryPlayers, getTeams, resolveTeam, getTeamStats,
 };

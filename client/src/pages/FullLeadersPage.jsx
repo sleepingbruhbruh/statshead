@@ -5,7 +5,8 @@ import Page, { Status } from '../components/layout/Page.jsx';
 import TeamLogo from '../components/team/TeamLogo.jsx';
 import usePlayerFilters from '../components/player/usePlayerFilters.jsx';
 import useAsync from '../hooks/useAsync.js';
-import { ModeTabs, SeasonSelect, useLeaderParams } from '../components/leaders/LeaderControls.jsx';
+import { ModeTabs, SeasonSelect, TypeTabs, useLeaderParams } from '../components/leaders/LeaderControls.jsx';
+import FullTeamStatsPage from './FullTeamStatsPage.jsx';
 import { LEADER_COLUMN_LABELS, LOWER_IS_BETTER, formatStat, timeAgo } from '../utils/format.js';
 
 const MAX_ROWS = 500; // the API's limit; every qualified player fits
@@ -26,9 +27,15 @@ function loadLeaders(stat, season, perMode) {
   return entry;
 }
 
-// Every qualified player for one stat, with the mode's other columns. Clicking a column header re-ranks by it.
+// /leaders/full lists every player, or with ?type=teams every team (its own page, with team filters).
 export default function FullLeadersPage() {
-  const { mode, stat, season, update, query } = useLeaderParams((m) => m.columns);
+  const params = useLeaderParams((m) => m.columns);
+  return params.type === 'teams' ? <FullTeamStatsPage params={params} /> : <FullPlayerLeaders />;
+}
+
+// Every qualified player for one stat, with the mode's other columns. Clicking a column header re-ranks by it.
+function FullPlayerLeaders() {
+  const { type, mode, stat, season, update, query } = useLeaderParams((m) => m.columns);
   const [filter, setFilter] = useState('');
   // The same filters as the player list, minus Current / All time: every player of the season is always listed.
   const f = usePlayerFilters({ withStatFilter: true, defaultScope: 'all', showScope: false, showSort: false, season, statLimit: 500 });
@@ -95,6 +102,7 @@ export default function FullLeadersPage() {
       <Link to={`/leaders?${query}`} className="text-sm text-slate-400 hover:text-brand-400">← Back to leaders</Link>
 
       <div className="flex flex-wrap items-center gap-3">
+        <TypeTabs type={type} onChange={(t) => update({ type: t })} />
         <ModeTabs mode={mode} onChange={(m) => update({ mode: m })} />
         <input
           type="search"

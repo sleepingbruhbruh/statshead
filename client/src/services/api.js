@@ -75,6 +75,8 @@ const live = {
   // Stats
   // perMode: 'PerGame' | 'Totals' -> { stat, season, perMode, minGames, total, rows, lastUpdated }
   getLeaders: ({ stat, season, perMode, limit = 10 }) => request(`/stats/leaders${qs({ stat, season, perMode, limit })}`),
+  // Every team's stats for a season -> { season, perMode, total, rows: [{ id, name, team (abbreviation), w, l, w_pct, ...stats }], lastUpdated }
+  getLeagueTeams: ({ season, perMode } = {}) => request(`/stats/teams${qs({ season, perMode })}`),
   // body: { conditions: [{ stat, op, value }], season?, sortBy?, order?, limit?, minGames? }
   queryPlayers: (body) => request('/stats/query', { method: 'POST', body: JSON.stringify(body) }),
 

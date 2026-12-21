@@ -88,13 +88,14 @@ ADVANCED_COLUMNS = {
 _PERCENT_SCALE = {"TM_TOV_PCT"}
 
 
-def pick(row: dict, mapping: dict) -> dict:
+def pick(row: dict, mapping: dict, percent_scale: bool = True) -> dict:
+    """percent_scale=False for team tables, where NBA.com already reports TM_TOV_PCT as a 0-1 fraction."""
     out = {}
     for src, name in mapping.items():
         if src not in row:
             continue
         value = clean(row.get(src))
-        if src in _PERCENT_SCALE and value is not None:
+        if percent_scale and src in _PERCENT_SCALE and value is not None:
             value = round(value / 100, 4)
         out[name] = value
     return out

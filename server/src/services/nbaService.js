@@ -97,10 +97,13 @@ module.exports = {
   getLeaguePlayers: (season, seasonType, perMode) =>
     cached('/league/players', { season, season_type: seasonType, per_mode: perMode === 'Totals' ? 'Totals' : undefined },
       seasonTtl(season, 3 * HOUR)),
+  getLeagueTeams: (season, seasonType, perMode) =>
+    cached('/league/teams', { season, season_type: seasonType, per_mode: perMode === 'Totals' ? 'Totals' : undefined },
+      seasonTtl(season, 3 * HOUR)),
   getStandings: (season) => cached('/standings', { season }, seasonTtl(season, 1 * HOUR)),
   getTeams: () => cached('/teams', { v: 2 }, 7 * 24 * HOUR),
   getTeamStats: (id, season, seasonType) =>
-    cached(`/teams/${id}/stats`, { season, season_type: seasonType, v: 2 }, 3 * HOUR),
+    cached(`/teams/${id}/stats`, { season, season_type: seasonType, v: 3 }, 3 * HOUR),
   getTeamRoster: (id, season, seasonType) =>
     cached(`/teams/${id}/roster`, { season, season_type: seasonType }, 3 * HOUR),
   getTeamGames: (id, season, seasonType) =>

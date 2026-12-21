@@ -86,6 +86,32 @@ def league_players(season: str = Query(None, pattern=SEASON_PATTERN),
     return {"season": season, "season_type": season_type, "per_mode": per_mode, "rows": rows}
 
 
+@router.get("/league/teams")
+def league_teams(season: str = Query(None, pattern=SEASON_PATTERN),
+                 season_type: SeasonType = "Regular Season",
+                 per_mode: PerMode = "PerGame"):
+    """All 30 teams' basic (per-game or season totals) + advanced stats for a season, merged by team id.
+    Advanced stats are rates, so they are the same in either mode."""
+    season = season or current_season()
+    basic = _league_dash(leaguedashteamstats.LeagueDashTeamStats, season, season_type, "Base", per_mode)
+    if not basic:
+        raise HTTPException(status_code=404, detail="No team statistics for this season")
+    advanced = {r["TEAM_ID"]: r for r in
+                _league_dash(leaguedashteamstats.LeagueDashTeamStats, season, season_type, "Advanced")}
+    abbreviations = {t["id"]: t["abbreviation"] for t in static_teams.get_teams()}
+    rows = []
+    for r in basic:
+        rows.append({
+            "id": r["TEAM_ID"],
+            "name": r["TEAM_NAME"],
+            "team": abbreviations.get(r["TEAM_ID"]),
+            "w": clean(r.get("W")), "l": clean(r.get("L")), "w_pct": clean(r.get("W_PCT")),
+            **pick(r, STAT_COLUMNS),
+            **pick(advanced.get(r["TEAM_ID"], {}), ADVANCED_COLUMNS, percent_scale=False),
+        })
+    return {"season": season, "season_type": season_type, "per_mode": per_mode, "rows": rows}
+
+
 @router.get("/teams")
 def list_teams():
     return [{"id": t["id"], "name": t["full_name"], "abbreviation": t["abbreviation"],
@@ -118,7 +144,7 @@ def team_stats(team_id: int, season: str = Query(None, pattern=SEASON_PATTERN),
         "per_mode": "PerGame",
         "w": clean(r.get("W")), "l": clean(r.get("L")), "w_pct": clean(r.get("W_PCT")),
         **pick(r, STAT_COLUMNS),
-        **(pick(adv[0], ADVANCED_COLUMNS) if adv else {}),
+        **(pick(adv[0], ADVANCED_COLUMNS, percent_scale=False) if adv else {}),
         "ranks": {k: v for k, v in ranks.items() if v is not None},
         "teams_in_league": len(basic_all),
     }

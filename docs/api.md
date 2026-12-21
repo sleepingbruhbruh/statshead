@@ -47,6 +47,7 @@ Send the token as `Authorization: Bearer <token>`. Register and login are limite
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/stats/leaders` | `stat` (default `pts`), `season?, seasonType?, limit?` (≤ 50, default 10), `minGames?` → `{ stat, minGames, rows }` |
+| GET | `/stats/teams` | `season?, seasonType?, perMode?` (`PerGame` or `Totals`) → `{ season, perMode, total, rows }`: all 30 teams with `id, name, team` (abbreviation), record, basic and advanced stats. The client ranks and filters them. |
 | POST | `/stats/query` | Body below → `{ total, rows, conditions, minGames }` |
 | GET | `/teams` | `[{ id, name, abbreviation, city, nickname, year_founded }]` |
 | GET | `/teams/:id/stats` | `season?, seasonType?` → record (`w, l, w_pct`), basic and advanced team stats, `ranks` (league rank per stat, 1 = best) and `teams_in_league`. Seasons from 1996-97. |

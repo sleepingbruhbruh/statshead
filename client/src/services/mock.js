@@ -287,6 +287,28 @@ export async function getTeamStats(id, season) {
   };
 }
 
+export async function getLeagueTeams({ season, perMode = 'PerGame' } = {}) {
+  await delay();
+  const rows = [];
+  for (const t of TEAMS) {
+    const s = await getTeamStats(t.id, season);
+    const r = { id: t.id, name: t.name, team: t.abbreviation, gp: s.gp, w: s.w, l: s.l, w_pct: s.w_pct };
+    for (const k of ['pts', 'reb', 'ast', 'stl', 'blk', 'tov', 'fg_pct', 'fg3_pct', 'ft_pct', 'off_rating', 'def_rating', 'net_rating', 'pace']) r[k] = s[k] ?? +(10 + (t.id % 7)).toFixed(1);
+    r.oreb = +(r.reb * 0.25).toFixed(1); r.dreb = +(r.reb * 0.75).toFixed(1);
+    r.fgm = +(r.pts / 2.2).toFixed(1); r.fga = +(r.fgm / r.fg_pct).toFixed(1);
+    r.fg3m = +(r.fgm * 0.35).toFixed(1); r.fg3a = +(r.fg3m / r.fg3_pct).toFixed(1);
+    r.ftm = +(r.pts * 0.17).toFixed(1); r.fta = +(r.ftm / r.ft_pct).toFixed(1);
+    r.plus_minus = r.net_rating; r.ts_pct = +(r.pts / (2 * (r.fga + 0.44 * r.fta))).toFixed(3);
+    r.efg_pct = +((r.fgm + 0.5 * r.fg3m) / r.fga).toFixed(3);
+    r.ast_pct = 0.6; r.reb_pct = 0.5; r.oreb_pct = 0.25; r.dreb_pct = 0.75; r.tov_pct = 0.13; r.pie = 0.5;
+    if (perMode === 'Totals') {
+      for (const k of ['pts', 'reb', 'ast', 'stl', 'blk', 'tov', 'oreb', 'dreb', 'fgm', 'fga', 'fg3m', 'fg3a', 'ftm', 'fta']) r[k] = Math.round(r[k] * r.gp);
+    }
+    rows.push(r);
+  }
+  return { season: season || SEASONS.at(-1), perMode, total: rows.length, rows, lastUpdated: now() };
+}
+
 export async function getStandings(season = SEASONS.at(-1)) {
   await delay();
   const rand = seeded(SEASONS.indexOf(season) + 11);

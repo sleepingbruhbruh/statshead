@@ -15,6 +15,11 @@ router.get('/stats/leaders', validate({
   }),
 }), asyncHandler(c.leaders));
 
+// Every team's stats for a season; the client ranks and sorts them (there are only 30).
+router.get('/stats/teams', validate({
+  query: z.object({ season, seasonType, perMode: z.enum(['PerGame', 'Totals']).default('PerGame') }),
+}), asyncHandler(c.leagueTeams));
+
 // Custom multi-condition filter, e.g. { conditions: [{ stat: "pts", op: "gte", value: 25 }, ...] }
 router.post('/stats/query', validate({
   body: z.object({

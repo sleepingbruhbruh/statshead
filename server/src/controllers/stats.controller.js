@@ -4,6 +4,11 @@ exports.leaders = async (req, res) => {
   res.json(await stats.getLeaders(req.valid.query));
 };
 
+exports.leagueTeams = async (req, res) => {
+  const { season, seasonType, perMode } = req.valid.query;
+  res.json(await stats.getLeagueTeams(season, seasonType, perMode));
+};
+
 exports.query = async (req, res) => {
   res.json(await stats.queryPlayers(req.valid.body));
 };
