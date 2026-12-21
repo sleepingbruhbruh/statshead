@@ -33,7 +33,7 @@ function Field({ label, children }) {
   );
 }
 
-function TeamCard({ team, stats, standing, coach, season, seasons, onSeason, seasonType, onSeasonType }) {
+function TeamCard({ team, stats, standing, division, coach, season, seasons, onSeason, seasonType, onSeasonType }) {
   return (
     <aside className="overflow-hidden rounded-xl border border-white/[0.08] bg-slate-900">
       <div className="flex h-44 items-center justify-center bg-gradient-to-b from-brand-600/40 to-slate-800">
@@ -71,6 +71,7 @@ function TeamCard({ team, stats, standing, coach, season, seasons, onSeason, sea
           <Field label="Net rating">{stats ? signed(stats.net_rating) : null}</Field>
           <Field label="Pace">{stats ? fmt(stats.pace) : null}</Field>
           <Field label="Head coach">{coach}</Field>
+          <Field label="Division">{division}</Field>
           <Field label="Founded">{team?.year_founded}</Field>
         </dl>
 
@@ -110,7 +111,8 @@ export default function TeamPage() {
   const games = useAsync(() => api.getTeamGames(id, season, seasonType), [id, season, seasonType]);
   // Conference rank comes from the regular-season standings.
   const standings = useAsync(() => api.getStandings(season), [season]);
-  const standing = seasonType === REGULAR ? standings.data?.teams?.find((t) => String(t.id) === id) : null;
+  const teamStanding = standings.data?.teams?.find((t) => String(t.id) === id);
+  const standing = seasonType === REGULAR ? teamStanding : null;
   const payroll = useAsync(() => api.getTeamPayroll(id, season), [id, season]);
   // Rating trends are for the current regular season; reuse the game log when it is that one.
   const trendGames = useAsync(
@@ -131,7 +133,7 @@ export default function TeamPage() {
         <div className="space-y-3 lg:sticky lg:top-6 lg:self-start">
           <Status loading={teams.loading} error={teams.error} />
           <TeamCard
-            team={team} stats={stats.data} standing={standing} coach={coach}
+            team={team} stats={stats.data} standing={standing} division={teamStanding?.division} coach={coach}
             season={season} seasons={seasons} onSeason={setSeasonChoice}
             seasonType={seasonType} onSeasonType={setSeasonType}
           />
