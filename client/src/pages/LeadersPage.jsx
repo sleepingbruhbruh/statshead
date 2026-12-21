@@ -16,7 +16,7 @@ export default function LeadersPage() {
   const rows = leaders.data?.rows || [];
 
   return (
-    <Page title="League leaders" subtitle="Top 10 players by statistical category.">
+    <Page title="League leaders" subtitle="Top 10 players by statistical category. Open the full list to filter by position, team, accolades or your own per-game thresholds.">
       <div className="flex flex-wrap items-center gap-3">
         <ModeTabs mode={mode} onChange={(m) => update({ mode: m })} />
         <span className="ml-auto"><SeasonSelect season={season} onChange={(s) => update({ season: s })} /></span>
@@ -27,7 +27,7 @@ export default function LeadersPage() {
             key={c.key}
             onClick={() => update({ stat: c.key })}
             className={`rounded-full px-4 py-1.5 text-sm ${
-              stat === c.key ? 'bg-brand-500 text-white' : 'border border-slate-700 text-slate-300 hover:border-brand-500'
+              stat === c.key ? 'bg-brand-500 text-slate-950' : 'border border-white/10 text-slate-300 hover:border-brand-500'
             }`}
           >
             {c.label}
@@ -40,8 +40,8 @@ export default function LeadersPage() {
         <p className="text-sm text-slate-400">No qualified players for {category.label} in {leaders.data.season}.</p>
       )}
       {rows.length > 0 && (
-        <section className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
-          <div className="flex items-center justify-between border-b border-slate-800 px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
+        <section className="overflow-hidden rounded-xl border border-white/[0.08] bg-slate-900">
+          <div className="flex items-center justify-between border-b border-white/[0.08] px-5 py-3 text-xs font-semibold  text-slate-400">
             <span>{category.label} · {mode.label} · {leaders.data.season}</span>
             <span className="flex items-center gap-4">
               {leaders.data.lastUpdated && (
@@ -53,7 +53,7 @@ export default function LeadersPage() {
           <LeaderList rows={rows} stat={stat} perMode={mode.perMode} />
           <Link
             to={`/leaders/full?${query}`}
-            className="block border-t border-slate-800 px-5 py-3 text-center text-sm font-medium text-brand-400 hover:bg-slate-800/50 hover:text-brand-300"
+            className="block border-t border-white/[0.08] px-5 py-3 text-center text-sm font-medium text-brand-400 hover:bg-slate-800/50 hover:text-brand-300"
           >
             View full leaders list{leaders.data.total ? ` (${leaders.data.total} players)` : ''} →
           </Link>

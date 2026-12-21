@@ -4,6 +4,7 @@ const Player = require('../models/Player');
 const PlayerStats = require('../models/PlayerStats');
 const Cache = require('../models/Cache');
 const PlayerAward = require('../models/PlayerAward');
+const PlayerTeam = require('../models/PlayerTeam');
 const HttpError = require('../utils/HttpError');
 const { currentSeason } = require('../utils/season');
 const { ADVANCED_STATS, LOWER_IS_BETTER, VOLUME_FLOOR } = require('../utils/stats');
@@ -36,8 +37,18 @@ async function getPlayerAwards(id) {
   return { playerId: Number(id), accolades: res.data, ...meta(res) };
 }
 
-async function awardWinners(award) {
-  const ids = await PlayerAward.distinct('playerId', { awards: award });
+// Players who have won every listed award at least `min` times: [{ award, min }]. A single `award` name means once.
+// `count` on a stored accolade is the number of times it was won (seasons, titles, selections).
+function awardRequests(awards, award) {
+  const list = [...(awards || []), ...(award ? [{ award, min: 1 }] : [])];
+  return list.length ? list : null;
+}
+
+async function awardWinners(requests) {
+  const clauses = requests.map(({ award, min = 1 }) => (min > 1
+    ? { accolades: { $elemMatch: { award, count: { $gte: min } } } }
+    : { awards: award }));
+  const ids = await PlayerAward.distinct('playerId', { $and: clauses });
   if (!ids.length && !(await PlayerAward.exists({}))) {
     throw new HttpError(503, 'Award data is not loaded yet: run nba-service/scripts/build_awards.py');
   }
@@ -47,15 +58,50 @@ async function awardWinners(award) {
 // Paginated player directory. scope: 'current' (on a roster now) or 'all' (all time); position: G, F or C;
 // team: abbreviation, matching only players on that team's roster now (retired players' team is just their last one);
 // award: an NBA.com award name such as 'NBA Most Valuable Player', matching players who have won it at least once.
-async function listPlayers({ scope = 'current', position, team, award, page = 1, limit = 20 } = {}) {
-  const [res, winners] = await Promise.all([nba.getPlayerIndex(), award ? awardWinners(award) : null]);
-  const rows = res.data.filter((p) => (scope === 'all' || p.is_active) && (!position || p.positions.includes(position))
-    && (!team || (p.is_active && p.team === team)) && (!winners || winners.has(p.id)));
+// awards: [{ award, min }], players who have won every one of them at least `min` times (e.g. MVP twice and All-Star five times).
+// All-time players for one team: every player who played for it at any point, with the stints they spent there.
+// Matched by team id, so a franchise that moved (SEA -> OKC) is one team. Returns Map(playerId -> [{ team, from, to }]).
+async function teamHistory(abbreviation) {
+  const { id } = await resolveTeam(abbreviation);
+  const docs = await PlayerTeam.find({ teamIds: id }, 'playerId stints').lean();
+  if (!docs.length && !(await PlayerTeam.exists({}))) {
+    throw new HttpError(503, 'Team history is not loaded yet: run nba-service/scripts/build_teams.py');
+  }
+  return new Map(docs.map((d) => [d.playerId, d.stints.filter((x) => x.teamId === id).map(({ from, to }) => ({ from, to }))]));
+}
+
+// The directory tags (scope, position, team, award) as one test on a player-index row, so the list and the
+// stat query can never disagree about who a tag matches. `history` (from teamHistory) is used for team when
+// scope is 'all'; for current players the team is just their roster team.
+function directoryTest({ scope = 'current', position, team }, winners, history) {
+  const onTeam = (p) => (scope === 'all' && history ? history.has(p.id) : p.is_active && p.team === team);
+  return (p) => (scope === 'all' || p.is_active) && (!position || p.positions.includes(position))
+    && (!team || onTeam(p)) && (!winners || winners.has(p.id));
+}
+
+// sort: undefined (last name A-Z), 'name_desc', 'debut_desc' (newest first) or 'debut_asc' (oldest first); ties keep name order.
+const LIST_SORTS = {
+  name_desc: (a, b) => 0 - a.order.localeCompare(b.order),
+  debut_desc: (a, b) => (Number(b.p.from_year) || 0) - (Number(a.p.from_year) || 0),
+  debut_asc: (a, b) => (Number(a.p.from_year) || 9999) - (Number(b.p.from_year) || 9999),
+};
+
+async function listPlayers({ scope = 'current', position, team, award, awards, sort, page = 1, limit = 20 } = {}) {
+  const requests = awardRequests(awards, award);
+  const [res, winners, history] = await Promise.all([
+    nba.getPlayerIndex(), requests ? awardWinners(requests) : null, scope === 'all' && team ? teamHistory(team) : null,
+  ]);
+  let rows = res.data.filter(directoryTest({ scope, position, team }, winners, history));
+  if (LIST_SORTS[sort]) {
+    // The index is already in last-name order, so the stable sort keeps that order among equal debut years.
+    rows = rows.map((p, i) => ({ p, order: String(i).padStart(6, '0') })).sort(LIST_SORTS[sort]).map((x) => x.p);
+  }
   const pages = Math.max(1, Math.ceil(rows.length / limit));
   const current = Math.min(page, pages);
   return {
-    scope, position: position || null, team: team || null, award: award || null, page: current, limit, total: rows.length, pages,
-    players: rows.slice((current - 1) * limit, current * limit).map(({ last_name, ...p }) => p),
+    scope, position: position || null, team: team || null, award: award || null, awards: awards || null, sort: sort || null, page: current, limit, total: rows.length, pages,
+    players: rows.slice((current - 1) * limit, current * limit)
+      .map(({ last_name, ...p }) => (history ? { ...p, stints: history.get(p.id) } : p)),
     ...meta(res),
   };
 }
@@ -240,10 +286,23 @@ async function getCareerPercentiles(id) {
 
 const OPS = { gte: (a, b) => a >= b, gt: (a, b) => a > b, lte: (a, b) => a <= b, lt: (a, b) => a < b, eq: (a, b) => a === b };
 
-async function queryPlayers({ conditions, season, seasonType = REGULAR, sortBy, order, limit = 25, minGames }) {
-  const league = await getLeagueRows(season, seasonType);
+// scope / position / team / award narrow the pool to the same players listPlayers would show for those tags.
+// Without any of them every player in the season's table is considered.
+async function queryPlayers({ conditions, season, seasonType = REGULAR, sortBy, order, limit = 25, minGames, scope, position, team, award, awards }) {
+  const requests = awardRequests(awards, award);
+  const tagged = !!(scope || position || team || requests);
+  const [league, index, winners, history] = await Promise.all([
+    getLeagueRows(season, seasonType),
+    tagged ? nba.getPlayerIndex() : null,
+    requests ? awardWinners(requests) : null,
+    scope === 'all' && team ? teamHistory(team) : null,
+  ]);
+  const allowed = tagged
+    ? new Set(index.data.filter(directoryTest({ scope: scope || 'all', position, team }, winners, history)).map((p) => p.id))
+    : null;
   const min = minGames ?? 1;
   const matched = league.rows.filter((r) =>
+    (!allowed || allowed.has(r.id)) &&
     (r.gp || 0) >= min &&
     conditions.every((c) => r[c.stat] !== null && r[c.stat] !== undefined && OPS[c.op](r[c.stat], c.value))
   );
@@ -252,7 +311,10 @@ async function queryPlayers({ conditions, season, seasonType = REGULAR, sortBy, 
   matched.sort((a, b) => dir * ((a[key] ?? -Infinity) - (b[key] ?? -Infinity)));
   return {
     season: league.season, seasonType, perMode: 'PerGame', conditions, minGames: min,
-    total: matched.length, rows: matched.slice(0, limit), lastUpdated: league.lastUpdated,
+    ...(tagged ? { scope: scope || 'all', position: position || null, team: team || null, awards: requests } : {}),
+    total: matched.length,
+    rows: matched.slice(0, limit).map((r) => (history ? { ...r, stints: history.get(r.id) } : r)),
+    lastUpdated: league.lastUpdated,
   };
 }
 

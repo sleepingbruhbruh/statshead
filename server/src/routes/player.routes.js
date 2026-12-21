@@ -4,13 +4,19 @@ const validate = require('../middleware/validate');
 const asyncHandler = require('../utils/asyncHandler');
 const { z, season, seasonType, idParam } = require('./schemas');
 
-// Paginated directory: ?scope=current|all&position=G|F|C&team=BOS&award=NBA Most Valuable Player&page=1&limit=20
+// Paginated directory: ?scope=current|all&position=G|F|C&team=BOS&award=NBA Most Valuable Player&awards=NBA All-Star:5&page=1&limit=20
 router.get('/', validate({
   query: z.object({
     scope: z.enum(['current', 'all']).optional(),
     position: z.preprocess((v) => (typeof v === 'string' ? v.toUpperCase() : v), z.enum(['G', 'F', 'C']).optional()),
     team: z.string().trim().toUpperCase().regex(/^[A-Z]{2,4}$/, 'Team must be an abbreviation like BOS').optional(),
     award: z.string().trim().min(3).max(80).optional(),
+    // Several accolades, each with how many times it was won: awards=NBA Most Valuable Player:2,NBA All-Star:5
+    awards: z.string().max(600).transform((v) => v.split(',').filter(Boolean).map((part) => {
+      const i = part.lastIndexOf(':');
+      return { award: part.slice(0, i).trim(), min: Number(part.slice(i + 1)) };
+    })).pipe(z.array(z.object({ award: z.string().min(3).max(80), min: z.number().int().min(1).max(99) })).min(1).max(8)).optional(),
+    sort: z.enum(['name_desc', 'debut_desc', 'debut_asc']).optional(),
     page: z.coerce.number().int().min(1).optional(),
     limit: z.coerce.number().int().min(1).max(100).optional(),
   }),

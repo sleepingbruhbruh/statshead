@@ -118,12 +118,20 @@ export async function searchPlayers(q) {
   const t = (q || '').toLowerCase();
   return PLAYERS.filter((p) => p.name.toLowerCase().includes(t));
 }
-export async function listPlayers({ scope = 'current', position, team, award, page = 1, limit = 20 } = {}) {
+// awards: [{ award, min }] or the comma form 'name:min,name:min' the API takes; every one must be won at least min times.
+const hasAwards = (id, awards) => {
+  const reqs = typeof awards === 'string'
+    ? awards.split(',').filter(Boolean).map((x) => ({ award: x.slice(0, x.lastIndexOf(':')), min: Number(x.slice(x.lastIndexOf(':') + 1)) }))
+    : awards || [];
+  return reqs.every((r) => mockAccolades(id).some((a) => a.award === r.award && (a.count ?? 1) >= r.min));
+};
+export async function listPlayers({ scope = 'current', position, team, award, awards, sort, page = 1, limit = 20 } = {}) {
   await delay(150);
   const rows = PLAYERS
     .map((p) => ({ id: p.id, name: p.name, team: p.team, positions: p.position.split('-'), is_active: true }))
     .filter((p) => (!position || p.positions.includes(position)) && (!team || p.team === team)
-      && (!award || mockAccolades(p.id).some((a) => a.award === award)));
+      && (!award || mockAccolades(p.id).some((a) => a.award === award)) && hasAwards(p.id, awards));
+  if (sort === 'name_desc') rows.reverse();
   const pages = Math.max(1, Math.ceil(rows.length / limit));
   const current = Math.min(page, pages);
   return { scope, position: position || null, team: team || null, page: current, limit, total: rows.length, pages,
@@ -236,11 +244,14 @@ export async function getLeaders({ stat, season, perMode = 'PerGame', limit = 10
   return { stat, season: season || SEASONS.at(-1), perMode, total: rows.length, rows: rows.slice(0, limit), lastUpdated: now() };
 }
 
-export async function queryPlayers({ conditions, limit = 25 }) {
+export async function queryPlayers({ conditions, limit = 25, position, team, award, awards }) {
   await delay();
   const ops = { gte: (a, b) => a >= b, gt: (a, b) => a > b, lte: (a, b) => a <= b, lt: (a, b) => a < b, eq: (a, b) => a === b };
   const all = PLAYERS.map((p) => ({ id: p.id, name: p.name, team: p.team, ...career(p.id).at(-1) }));
-  const rows = all.filter((r) => conditions.every((c) => r[c.stat] != null && ops[c.op](r[c.stat], c.value)));
+  const rows = all
+    .filter((r) => (!position || PLAYERS.find((p) => p.id === r.id).position.split('-').includes(position))
+      && (!team || r.team === team) && (!award || mockAccolades(r.id).some((a) => a.award === award)) && hasAwards(r.id, awards))
+    .filter((r) => conditions.every((c) => r[c.stat] != null && ops[c.op](r[c.stat], c.value)));
   return { season: SEASONS.at(-1), conditions, total: rows.length, rows: rows.slice(0, limit), lastUpdated: now() };
 }
 

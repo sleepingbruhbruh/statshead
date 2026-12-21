@@ -36,13 +36,13 @@ export default function ComparePage() {
 
   return (
     <Page title="Compare players" subtitle={`Select ${MIN}–${MAX} players with +, then confirm to compare their careers.`}>
-      <div className="sticky top-0 z-20 -mx-1 rounded-xl border border-slate-800 bg-slate-900/95 p-4 shadow-lg backdrop-blur">
+      <div className="sticky top-0 z-20 -mx-1 rounded-xl border border-white/[0.08] bg-slate-900/95 p-4 shadow-lg backdrop-blur">
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-sm font-semibold text-slate-300">Selected {selected.length}/{MAX}</span>
           <div className="flex flex-1 flex-wrap gap-2">
             {selected.length === 0 && <span className="text-sm text-slate-500">No players yet — press + on a player below.</span>}
             {selected.map((p, i) => (
-              <span key={p.id} className="flex items-center gap-2 rounded-full border border-slate-700 py-1 pl-1 pr-2 text-sm">
+              <span key={p.id} className="flex items-center gap-2 rounded-full border border-white/10 py-1 pl-1 pr-2 text-sm">
                 <Avatar p={p} className="size-6" />
                 <span className="size-2.5 rounded-full" style={{ background: SERIES_COLORS[i] }} />
                 {p.name}
@@ -55,7 +55,7 @@ export default function ComparePage() {
               onClick={confirm}
               disabled={selected.length < MIN || unchanged}
               title={selected.length < MIN ? `Select at least ${MIN} players` : undefined}
-              className="rounded-lg bg-brand-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded-lg bg-brand-500 px-4 py-2 text-sm font-bold text-slate-950 transition-colors hover:bg-brand-400 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {unchanged ? 'Compared ✓' : comparing ? 'Update comparison' : 'Compare'}
             </button>
@@ -69,11 +69,11 @@ export default function ComparePage() {
       {comparing && <Comparison key={compared.map((p) => p.id).join(',')} players={compared} />}
 
       <div className="space-y-6">
-        {comparing && <h2 className="pt-4 text-xl font-extrabold uppercase tracking-wide">Change players</h2>}
+        {comparing && <h2 className="pt-4 text-xl font-extrabold ">Change players</h2>}
         <Card>
           <PlayerSearch onSelect={add} clearOnSelect placeholder={selected.length >= MAX ? 'Selection is full' : 'Add a player by name…'} />
         </Card>
-        <PlayerBrowser onToggle={toggle} selectedIds={selectedIds} canAdd={selected.length < MAX} />
+        <PlayerBrowser onToggle={toggle} selectedIds={selectedIds} canAdd={selected.length < MAX} withStatFilter />
       </div>
     </Page>
   );

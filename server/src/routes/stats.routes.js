@@ -22,8 +22,14 @@ router.post('/stats/query', validate({
     season, seasonType,
     sortBy: statKey.optional(),
     order: z.enum(['asc', 'desc']).optional(),
-    limit: z.number().int().min(1).max(100).optional(),
+    limit: z.number().int().min(1).max(500).optional(),
     minGames: z.number().int().min(0).optional(),
+    // Same tags as GET /players: only players the directory would list for them are searched.
+    scope: z.enum(['current', 'all']).optional(),
+    position: z.enum(['G', 'F', 'C']).optional(),
+    team: z.string().trim().toUpperCase().regex(/^[A-Z]{2,4}$/, 'Team must be an abbreviation like BOS').optional(),
+    award: z.string().trim().min(3).max(80).optional(),
+    awards: z.array(z.object({ award: z.string().min(3).max(80), min: z.number().int().min(1).max(99) })).max(8).optional(),
   }),
 }), asyncHandler(c.query));
 
