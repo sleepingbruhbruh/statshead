@@ -50,21 +50,28 @@ def player_shots(player_id: int, season: str = Query(None, pattern=SEASON_PATTER
                            season_nullable=season, season_type_all_star=season_type,
                            context_measure_simple="FGA")
     # League FG% by fine zone (basic + area + range), so every shot has an expected value.
-    league, league_fine = {}, {}
+    league, league_fine, league_freq = {}, {}, {}
+    league_total = sum((r.get("FGA") or 0) for r in data.get("LeagueAverages") or [])
     for r in data.get("LeagueAverages") or []:
         fga, fgm = r.get("FGA") or 0, r.get("FGM") or 0
         z = league.setdefault(r.get("SHOT_ZONE_BASIC"), {"fga": 0, "fgm": 0})
         z["fga"] += fga
         z["fgm"] += fgm
         if fga:
-            league_fine[(r.get("SHOT_ZONE_BASIC"), r.get("SHOT_ZONE_AREA"), r.get("SHOT_ZONE_RANGE"))] = fgm / fga
+            key = (r.get("SHOT_ZONE_BASIC"), r.get("SHOT_ZONE_AREA"), r.get("SHOT_ZONE_RANGE"))
+            league_fine[key] = fgm / fga
+            league_freq[key] = fga / league_total  # share of all league attempts taken from this fine zone
 
     shots, zones = [], {z: {"fga": 0, "fgm": 0} for z in _ZONES}
     for r in data.get("Shot_Chart_Detail") or []:
         made = bool(r.get("SHOT_MADE_FLAG"))
         zone = r.get("SHOT_ZONE_BASIC")
-        lg = league_fine.get((zone, r.get("SHOT_ZONE_AREA"), r.get("SHOT_ZONE_RANGE")))
-        shots.append({"x": r.get("LOC_X"), "y": r.get("LOC_Y"), "made": made,
+        fine = (zone, r.get("SHOT_ZONE_AREA"), r.get("SHOT_ZONE_RANGE"))
+        lg = league_fine.get(fine)
+        lgf = league_freq.get(fine)
+        shots.append({"fz": "|".join(str(p) for p in fine),
+                      "lgf": round(lgf, 5) if lgf is not None else None,
+                      "x": r.get("LOC_X"), "y": r.get("LOC_Y"), "made": made,
                       "three": r.get("SHOT_TYPE") == "3PT Field Goal",
                       "zone": zone, "dist": clean(r.get("SHOT_DISTANCE")),
                       "type": clean(r.get("ACTION_TYPE")),

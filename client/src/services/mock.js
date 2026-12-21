@@ -185,7 +185,8 @@ export async function getPlayerShots(id, season = SEASONS.at(-1)) {
     const zone = r < 40 ? 'Restricted Area' : r < 237 ? (r < 100 ? 'In The Paint (Non-RA)' : 'Mid-Range') : 'Above the Break 3';
     const made = rand() < (r < 40 ? 0.65 : r < 237 ? 0.43 : 0.37);
     const lg = r < 40 ? 0.65 : r < 237 ? 0.43 : 0.36;
-    return { x, y, made, three: r >= 237, lg, zone, dist: Math.round(r / 10), type: r < 40 ? 'Layup Shot' : 'Jump Shot' };
+    const lgf = r < 40 ? 0.27 : r < 100 ? 0.1 : r < 237 ? 0.25 : 0.38; // league share of attempts in this zone
+    return { x, y, made, three: r >= 237, lg, fz: zone, lgf, zone, dist: Math.round(r / 10), type: r < 40 ? 'Layup Shot' : 'Jump Shot' };
   });
   const league = { 'Restricted Area': 0.66, 'In The Paint (Non-RA)': 0.44, 'Mid-Range': 0.42, 'Above the Break 3': 0.35 };
   const zones = Object.keys(league).map((zone) => {

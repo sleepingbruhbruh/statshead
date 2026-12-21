@@ -14,13 +14,13 @@ const MODES = [
   { key: 'heat', label: 'Heatmap (eFG+)' },
 ];
 
-// ---- Heatmap: hex bins sized by share of attempts, colored by eFG+ ----
+// ---- Heatmap: hex bins sized by attempts vs league average, colored by eFG+ ----
 const HEX = 15; // hex radius: 1.5 ft
-const FULL_SHARE = 0.01; // a hex with >= 1% of all attempts is drawn full size
-// Diverging scale from the chart palette: blue below league average, gray at average, orange above.
-const BELOW = SERIES_COLORS[1];
-const NEUTRAL = '#52525b';
-const ABOVE = SERIES_COLORS[0];
+const FULL_RATIO = 2; // a hex with >= 2x the league-average attempts is drawn full size
+// One sequential gradient: muted gray at low eFG+ to orange at high eFG+.
+const LOW = '#52525b';
+const NEUTRAL = '#334155'; // no league baseline for this hex
+const HIGH = SERIES_COLORS[0];
 const PLUS_MIN = 50;
 const PLUS_MAX = 150;
 
@@ -32,8 +32,7 @@ const mix = (a, b, t) => {
 };
 function plusColor(v) {
   if (v == null) return NEUTRAL;
-  const t = (Math.min(PLUS_MAX, Math.max(PLUS_MIN, v)) - 100) / (PLUS_MAX - 100);
-  return t < 0 ? mix(NEUTRAL, BELOW, -t) : mix(NEUTRAL, ABOVE, t);
+  return mix(LOW, HIGH, (Math.min(PLUS_MAX, Math.max(PLUS_MIN, v)) - PLUS_MIN) / (PLUS_MAX - PLUS_MIN));
 }
 
 const SQRT3 = Math.sqrt(3);
@@ -53,14 +52,41 @@ const hexPath = (cx, cy, rad) =>
     const a = (Math.PI / 180) * (60 * k + 30);
     return `${(cx + rad * Math.cos(a)).toFixed(1)},${(cy + rad * Math.sin(a)).toFixed(1)}`;
   }).join('L')}Z`;
-const hexSize = (share) => HEX * 0.92 * Math.min(1, Math.sqrt(share / FULL_SHARE));
+const hexSize = (ratio) => HEX * 0.92 * Math.min(1, Math.sqrt(ratio / FULL_RATIO));
+
+// How many hexes each fine zone covers on the court. Zone shapes aren't sent, so every court hex takes the
+// zone of the nearest shot, ignoring hexes with no shot within ~3 hex radii (areas the player never shoots from).
+function zoneHexCounts(shots) {
+  const counts = new Map();
+  const maxD2 = (HEX * 3) ** 2;
+  const located = shots.filter((s) => s.lgf != null);
+  for (let rz = Math.floor(-47.5 / (HEX * 1.5)); rz <= Math.ceil(HALF_COURT / (HEX * 1.5)); rz++) {
+    for (let rx = -Math.ceil(300 / (HEX * SQRT3)) - rz; rx <= Math.ceil(300 / (HEX * SQRT3)); rx++) {
+      const cx = HEX * SQRT3 * (rx + rz / 2), cy = HEX * 1.5 * rz;
+      if (Math.abs(cx) > 250 || cy < -47.5 || cy > HALF_COURT) continue;
+      let best = null, bd = maxD2;
+      for (const s of located) {
+        const d = (s.x - cx) ** 2 + (s.y - cy) ** 2;
+        if (d < bd) { bd = d; best = s.fz; }
+      }
+      if (best) counts.set(best, (counts.get(best) || 0) + 1);
+    }
+  }
+  return counts;
+}
 
 function binShots(shots) {
   const bins = new Map();
+  const zoneHexes = new Map(); // fine zone -> { league share of attempts }
+  const hexCounts = zoneHexCounts(shots);
   for (const s of shots) {
     const [cx, cy] = hexCenter(s.x, s.y);
     const key = `${cx.toFixed(1)},${cy.toFixed(1)}`;
-    const b = bins.get(key) || { cx, cy, fga: 0, fgm: 0, pts: 0, expPts: 0, expShots: 0 };
+    const b = bins.get(key) || { cx, cy, fga: 0, fgm: 0, pts: 0, expPts: 0, expShots: 0, zones: new Map() };
+    if (s.lgf != null) {
+      b.zones.set(s.fz, (b.zones.get(s.fz) || 0) + 1);
+      if (!zoneHexes.has(s.fz)) zoneHexes.set(s.fz, { lgf: s.lgf });
+    }
     const value = s.three ? 1.5 : 1; // eFG weight
     b.fga += 1;
     b.fgm += s.made ? 1 : 0;
@@ -68,9 +94,20 @@ function binShots(shots) {
     if (s.lg != null) { b.expPts += s.lg * value; b.expShots += 1; }
     bins.set(key, b);
   }
-  return [...bins.values()].map((b) => ({
+  // League-average attempts for a single hex: the player's total, split by the league's share of attempts in
+  // each fine zone, then divided by the number of hexes that zone covers.
+  const n = shots.length;
+  return [...bins.values()].map((b) => {
+    let expFga = 0;
+    for (const [fz, cnt] of b.zones) {
+      const zh = zoneHexes.get(fz);
+      expFga += (cnt / b.fga) * (n * zh.lgf) / Math.max(1, hexCounts.get(fz) || 1);
+    }
+    return { ...b, expFga: expFga || null };
+  }).map((b) => ({
     ...b,
-    share: b.fga / shots.length,
+    share: b.fga / n,
+    ratio: b.expFga ? b.fga / b.expFga : 1,
     efg: b.pts / b.fga,
     lgEfg: b.expShots ? b.expPts / b.expShots : null,
     plus: b.expPts > 0 ? Math.round((100 * b.pts) / b.expPts) : null,
@@ -109,7 +146,7 @@ function ShotLegend() {
 
 function HeatLegend() {
   const stops = [PLUS_MIN, 75, 100, 125, PLUS_MAX];
-  const sizes = [0.0025, 0.005, FULL_SHARE];
+  const sizes = [0.5, 1, FULL_RATIO];
   return (
     <div className="flex flex-wrap items-end justify-between gap-4 text-xs text-slate-400">
       <div className="min-w-[200px] flex-1">
@@ -120,14 +157,14 @@ function HeatLegend() {
         </div>
       </div>
       <div>
-        <div className="mb-1 text-slate-300">Share of attempts</div>
+        <div className="mb-1 text-slate-300">Attempts vs league average</div>
         <div className="flex items-center gap-3">
           {sizes.map((s) => (
             <span key={s} className="flex items-center gap-1 tabular-nums">
               <svg width="20" height="20" viewBox="-15 -15 30 30" aria-hidden="true">
                 <path d={hexPath(0, 0, hexSize(s))} fill="#94a3b8" />
               </svg>
-              {s === FULL_SHARE ? '≥1%' : `${s * 100}%`}
+              {s === FULL_RATIO ? `≥${s}×` : `${s}×`}
             </span>
           ))}
         </div>
@@ -197,12 +234,12 @@ export default function ShotChart({ data }) {
         <svg viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`} className="w-full" role="img"
           aria-label={mode === 'shots'
             ? `Shot chart, ${data.season}: ${made} made of ${data.shots.length} attempts`
-            : `Shot heatmap, ${data.season}: hexagons sized by share of attempts and colored by eFG+ against league average`}
+            : `Shot heatmap, ${data.season}: hexagons sized by attempts against league average and colored by eFG+ against league average`}
           onMouseLeave={() => setHover(null)}>
           {mode === 'heat' && (
             <>
               {bins.map((b) => (
-                <path key={`${b.cx},${b.cy}`} d={hexPath(b.cx, b.cy, hexSize(b.share))} fill={plusColor(b.plus)} />
+                <path key={`${b.cx},${b.cy}`} d={hexPath(b.cx, b.cy, hexSize(b.ratio))} fill={plusColor(b.plus)} />
               ))}
               <Court />
               {/* Hit targets: the full hex cell, so small hexes are still easy to hover. */}
@@ -241,8 +278,15 @@ export default function ShotChart({ data }) {
         )}
         {hover && mode === 'heat' && (
           <Tip x={hover.x} y={hover.y}>
-            <div className="font-semibold text-slate-100">eFG+ {hover.plus ?? '—'}</div>
-            <div className="tabular-nums text-slate-300">{hover.fgm}/{hover.fga} FG · {pct(hover.share)} of attempts</div>
+            <div className="font-semibold text-slate-100">
+              {hover.expFga != null
+                ? `${hover.ratio.toFixed(1)}× league-average attempts`
+                : `${hover.fga} attempts`}
+            </div>
+            <div className="tabular-nums text-slate-300">
+              {hover.fga} att{hover.expFga != null && <span className="text-slate-400"> vs {hover.expFga.toFixed(1)} league avg</span>}
+            </div>
+            <div className="mt-1 tabular-nums text-slate-300">{hover.fgm}/{hover.fga} FG · eFG+ {hover.plus ?? '—'}</div>
             <div className="tabular-nums text-slate-400">eFG {pct(hover.efg)} · league {pct(hover.lgEfg)}</div>
           </Tip>
         )}
