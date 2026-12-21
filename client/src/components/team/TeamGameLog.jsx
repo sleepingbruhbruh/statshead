@@ -11,16 +11,16 @@ export default function TeamGameLog({ games, page, onPage }) {
   const head = ['Date', 'Matchup', 'Result', 'Record', 'REB', 'AST', 'STL', 'BLK', 'TOV', 'FG', '3P', 'FT', 'ORtg', 'DRtg', 'Net'];
   return (
     <div className="space-y-3">
-      <div className="overflow-x-auto rounded-xl border border-slate-800">
+      <div className="overflow-x-auto rounded-xl border border-white/[0.08]">
         <table className="w-full whitespace-nowrap text-sm tabular-nums">
           <thead>
-            <tr className="bg-slate-800 text-xs font-semibold uppercase tracking-wide text-slate-300">
+            <tr className="bg-slate-800 text-xs font-semibold  text-slate-300">
               {head.map((h, i) => <th key={h} className={`px-3 py-2.5 ${i < 4 ? 'text-left' : 'text-right'}`}>{h}</th>)}
             </tr>
           </thead>
           <tbody className="bg-slate-900">
             {shown.map((g) => (
-              <tr key={g.game_id ?? g.date} className="border-t border-slate-800/70 hover:bg-slate-800/40">
+              <tr key={g.game_id ?? g.date} className="border-t border-white/[0.06] hover:bg-slate-800/40">
                 <td className="px-3 py-2">{g.date}</td>
                 <td className="px-3 py-2 text-slate-300"><Matchup text={g.matchup} /></td>
                 <td className={`px-3 py-2 font-semibold ${g.result === 'W' ? 'text-slate-100' : 'text-slate-500'}`}>

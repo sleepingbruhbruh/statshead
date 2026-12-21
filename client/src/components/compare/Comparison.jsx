@@ -31,7 +31,7 @@ export default function Comparison({ players, stats, height }) {
           <Link
             key={p.id}
             to={`/players/${p.id}`}
-            className="flex items-center gap-3 rounded-xl border border-slate-800 border-l-4 bg-slate-900 p-3 hover:border-slate-600"
+            className="flex items-center gap-3 rounded-xl border border-white/[0.08] border-l-4 bg-slate-900 p-3 hover:border-slate-600"
             style={{ borderLeftColor: p.color }}
           >
             <Avatar p={p} className="size-12" />
@@ -46,14 +46,14 @@ export default function Comparison({ players, stats, height }) {
       </div>
 
       <Section title="Career trends">
-        <div className="rounded-xl border border-slate-800 bg-slate-900 p-5">
+        <div className="rounded-xl border border-white/[0.08] bg-slate-900 p-5">
           <Status {...careers} />
           {seasons && <CareerTrends players={players} careers={seasons} initialStats={stats} height={height} />}
         </div>
       </Section>
 
       <Section title="Season profile">
-        <div className="rounded-xl border border-slate-800 bg-slate-900 p-5">
+        <div className="rounded-xl border border-white/[0.08] bg-slate-900 p-5">
           <Status {...careers} />
           {seasons && <CompareRadar players={players} careers={seasons} />}
         </div>

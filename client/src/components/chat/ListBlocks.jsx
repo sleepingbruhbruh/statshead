@@ -10,8 +10,8 @@ const label = (stat) => LEADER_COLUMN_LABELS[stat] ?? stat.toUpperCase();
 
 function Panel({ title, right, children }) {
   return (
-    <section className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
-      <div className="flex items-center justify-between gap-3 border-b border-slate-800 px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
+    <section className="overflow-hidden rounded-xl border border-white/[0.08] bg-slate-900">
+      <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] px-5 py-3 text-xs font-semibold  text-slate-400">
         <span>{title}</span>{right}
       </div>
       {children}
@@ -39,7 +39,7 @@ export function LeadersBlock({ block: b }) {
       <LeaderList rows={b.rows} stat={b.stat} perMode={b.perMode} />
       <Link
         to={`/leaders/full?mode=${mode.key}&stat=${b.stat}&season=${b.season}`}
-        className="block border-t border-slate-800 px-5 py-3 text-center text-sm font-medium text-brand-400 hover:bg-slate-800/50 hover:text-brand-300"
+        className="block border-t border-white/[0.08] px-5 py-3 text-center text-sm font-medium text-brand-400 hover:bg-slate-800/50 hover:text-brand-300"
       >
         View full leaders list{b.total ? ` (${b.total} players)` : ''} →
       </Link>
@@ -55,14 +55,14 @@ export function QueryBlock({ block: b }) {
       <div className="overflow-x-auto">
         <table className="w-full whitespace-nowrap text-sm tabular-nums">
           <thead>
-            <tr className="bg-slate-800/60 text-xs font-semibold uppercase tracking-wide text-slate-300">
+            <tr className="bg-slate-800/60 text-xs font-semibold  text-slate-300">
               <th className="px-4 py-2 text-left">Player</th>
               {stats.map((s) => <th key={s} className="px-3 py-2 text-right">{label(s)}</th>)}
             </tr>
           </thead>
           <tbody>
             {b.rows.map((r) => (
-              <tr key={r.id} className="border-t border-slate-800/70 hover:bg-slate-800/40">
+              <tr key={r.id} className="border-t border-white/[0.06] hover:bg-slate-800/40">
                 <td className="px-4 py-2">
                   <Link to={`/players/${r.id}`} className="flex items-center gap-3 font-medium hover:text-brand-400">
                     <Face id={r.id} name={r.name} />
@@ -82,7 +82,7 @@ export function QueryBlock({ block: b }) {
 export function PlayersBlock({ block: b }) {
   return (
     <Panel title={`${b.total.toLocaleString()} players${b.title ? ` · ${b.title}` : ''}`}>
-      <ul className="grid divide-slate-800 sm:grid-cols-2">
+      <ul className="grid divide-white/[0.08] sm:grid-cols-2">
         {b.rows.map((p) => (
           <li key={p.id}>
             <Link to={`/players/${p.id}`} className="flex items-center gap-3 px-5 py-2.5 hover:bg-slate-800/50">
@@ -94,7 +94,7 @@ export function PlayersBlock({ block: b }) {
           </li>
         ))}
       </ul>
-      {b.total > b.rows.length && <p className="border-t border-slate-800 px-5 py-2 text-xs text-slate-500">Showing {b.rows.length} of {b.total}.</p>}
+      {b.total > b.rows.length && <p className="border-t border-white/[0.08] px-5 py-2 text-xs text-slate-500">Showing {b.rows.length} of {b.total}.</p>}
     </Panel>
   );
 }

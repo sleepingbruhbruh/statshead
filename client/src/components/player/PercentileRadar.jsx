@@ -13,7 +13,7 @@ function RadarTooltip({ active, payload }) {
   if (!active || !payload?.length) return null;
   const d = payload[0].payload;
   return (
-    <div className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs shadow-lg">
+    <div className="rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-xs shadow-lg">
       <div className="font-semibold text-slate-100">{d.label}</div>
       <div className="text-slate-300">{d.percentile == null ? 'No data' : `${ordinal(d.percentile)} percentile`}</div>
       <div className="text-slate-400">{showValue(d.stat, d.value)}{d.stat === 'tov' && ' (lower is better)'}</div>

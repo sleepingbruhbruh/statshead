@@ -27,7 +27,7 @@ const isNoData = (error) => /no statistics|not found/i.test(error?.message || ''
 function Field({ label, children }) {
   return (
     <div>
-      <dt className="text-[11px] uppercase tracking-wider text-slate-500">{label}</dt>
+      <dt className="text-[11px]  text-slate-500">{label}</dt>
       <dd className="mt-0.5 font-semibold text-slate-100">{children ?? '—'}</dd>
     </div>
   );
@@ -35,13 +35,13 @@ function Field({ label, children }) {
 
 function TeamCard({ team, stats, coach, season, seasons, onSeason, seasonType, onSeasonType }) {
   return (
-    <aside className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
+    <aside className="overflow-hidden rounded-xl border border-white/[0.08] bg-slate-900">
       <div className="flex h-44 items-center justify-center bg-gradient-to-b from-brand-600/40 to-slate-800">
         <TeamLogo abbr={team?.abbreviation} size="size-32" className="drop-shadow-lg" />
       </div>
       <div className="space-y-5 p-5">
         <div>
-          <h1 className="text-2xl font-extrabold uppercase leading-tight tracking-wide">{team?.name ?? 'Team'}</h1>
+          <h1 className="text-2xl font-extrabold leading-tight tracking-tight">{team?.name ?? 'Team'}</h1>
           {stats && (
             <p className="mt-1 text-3xl font-bold tabular-nums">
               {stats.w ?? '—'}–{stats.l ?? '—'}
@@ -50,12 +50,12 @@ function TeamCard({ team, stats, coach, season, seasons, onSeason, seasonType, o
           )}
         </div>
 
-        <div className="space-y-3 border-t border-slate-800 pt-4">
+        <div className="space-y-3 border-t border-white/[0.08] pt-4">
           <SeasonSelect seasons={seasons} value={season} onChange={onSeason} className="w-full" />
           <Chips items={SEASON_TYPES} value={seasonType} onChange={onSeasonType} />
         </div>
 
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-4 border-t border-slate-800 pt-4 text-sm">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-4 border-t border-white/[0.08] pt-4 text-sm">
           <Field label="Win %">{stats ? pct(stats.w_pct) : null}</Field>
           <Field label="League rank">
             {stats?.ranks?.w_pct ? `${ordinal(stats.ranks.w_pct)} of ${stats.teams_in_league}` : null}
@@ -143,7 +143,7 @@ export default function TeamPage() {
           <Section title={`${season} salary breakdown`} right={<Updated at={payroll.data?.lastUpdated} />}>
             <Status {...payroll} />
             {payroll.data && (payroll.data.players.length ? (
-              <div className="rounded-xl border border-slate-800 bg-slate-900 p-5">
+              <div className="rounded-xl border border-white/[0.08] bg-slate-900 p-5">
                 <PayrollChart data={payroll.data} />
                 <p className="mt-4 text-xs text-slate-500">
                   Salaries from Basketball-Reference. A player traded during the season is listed with the team they
@@ -172,7 +172,7 @@ export default function TeamPage() {
             <Section title="Rating trends">
               {trend && <Status {...trend} />}
               {trend?.data && (
-                <div className="rounded-xl border border-slate-800 bg-slate-900 p-5">
+                <div className="rounded-xl border border-white/[0.08] bg-slate-900 p-5">
                   <RatingTrends games={trend.data.games} />
                 </div>
               )}

@@ -13,15 +13,18 @@ export default function ChatInput({ onSend, disabled }) {
     <form onSubmit={submit} className="flex gap-2">
       <textarea
         rows={1}
+        name="message"
+        aria-label="Message"
+        autoComplete="off"
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && submit(e)}
-        placeholder="Ask about NBA stats…"
-        className="flex-1 resize-none rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-sm outline-none focus:border-brand-500"
+        placeholder="Ask about NBA stats, e.g. “Compare Jokić and Embiid”…"
+        className="flex-1 resize-none rounded-xl border border-white/10 bg-slate-900 px-4 py-3 text-sm transition-colors"
       />
       <button
         disabled={disabled || !text.trim()}
-        className="rounded-xl bg-brand-500 px-5 text-sm font-semibold text-white transition hover:bg-brand-600 disabled:opacity-40"
+        className="rounded-xl bg-brand-500 px-5 text-sm font-bold text-slate-950 transition-colors hover:bg-brand-400 disabled:cursor-not-allowed disabled:opacity-40"
       >
         Send
       </button>

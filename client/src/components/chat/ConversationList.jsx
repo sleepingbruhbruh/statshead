@@ -3,11 +3,11 @@ import { NavLink, useNavigate } from 'react-router-dom';
 export default function ConversationList({ conversations, onDelete }) {
   const navigate = useNavigate();
   return (
-    <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-800 bg-slate-900/50 md:flex">
+    <aside className="hidden w-64 shrink-0 flex-col border-r border-white/[0.08] bg-slate-900/50 md:flex">
       <div className="p-3">
         <button
           onClick={() => navigate('/chat')}
-          className="w-full rounded-lg border border-slate-700 px-3 py-2 text-sm hover:bg-slate-800"
+          className="w-full rounded-lg border border-white/10 px-3 py-2 text-sm hover:bg-slate-800"
         >
           + New chat
         </button>

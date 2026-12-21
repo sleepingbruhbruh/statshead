@@ -8,3 +8,5 @@ dist/
 *.cmd
 *.ps1
 *.ipynb
+.agents
+.claude

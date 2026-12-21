@@ -152,7 +152,7 @@ function vsLeague(z) {
 function Tip({ x, y, children }) {
   return (
     <div
-      className="pointer-events-none absolute z-10 -translate-x-1/2 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs shadow-lg"
+      className="pointer-events-none absolute z-10 -translate-x-1/2 rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-xs shadow-lg"
       style={{ left: `${((x - VIEW.x) / VIEW.w) * 100}%`, top: `${((y - VIEW.y) / VIEW.h) * 100 + 3}%` }}
     >
       {children}
@@ -182,7 +182,7 @@ export default function ShotChart({ data }) {
         <select
           value={mode}
           onChange={(e) => changeMode(e.target.value)}
-          className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm"
+          className="rounded-lg border border-white/10 bg-slate-900 px-3 py-1.5 text-sm"
           aria-label="Shot chart mode"
         >
           {MODES.map((m) => (
@@ -251,7 +251,7 @@ export default function ShotChart({ data }) {
       {/* Zone breakdown: the numbers behind the chart (also its accessible table view). */}
       <table className="w-full text-sm tabular-nums">
         <thead>
-          <tr className="text-xs uppercase tracking-wide text-slate-400">
+          <tr className="text-xs  text-slate-400">
             <th className="py-1 text-left font-semibold">Zone</th>
             <th className="py-1 text-right font-semibold">FG</th>
             <th className="py-1 text-right font-semibold">FG%</th>
@@ -260,7 +260,7 @@ export default function ShotChart({ data }) {
         </thead>
         <tbody>
           {data.zones.map((z) => (
-            <tr key={z.zone} className="border-t border-slate-800/70">
+            <tr key={z.zone} className="border-t border-white/[0.06]">
               <td className="py-1.5 text-slate-300">{z.zone}</td>
               <td className="py-1.5 text-right text-slate-400">{z.fgm}-{z.fga}</td>
               <td className="py-1.5 text-right font-semibold text-slate-100">{pct(z.fg_pct)}</td>

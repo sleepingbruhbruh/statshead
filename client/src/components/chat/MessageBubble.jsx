@@ -21,7 +21,7 @@ export default function MessageBubble({ message }) {
     <div className={isUser ? 'flex justify-end' : ''}>
       <div
         className={`space-y-3 rounded-2xl px-4 py-3 text-sm leading-relaxed ${
-          isUser ? 'max-w-[85%] bg-brand-600 text-white' : `border border-slate-800 bg-slate-900 ${hasBlocks ? 'w-full' : 'w-fit max-w-3xl'}`
+          isUser ? 'max-w-[85%] bg-brand-500 text-slate-950' : `border border-white/[0.08] bg-slate-900 ${hasBlocks ? 'w-full' : 'w-fit max-w-3xl'}`
         } ${message.error ? 'border-red-500/50 text-red-300' : ''}`}
       >
         {message.content && <p className="whitespace-pre-wrap">{isUser ? message.content : <RichText text={message.content} />}</p>}

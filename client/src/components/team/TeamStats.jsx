@@ -12,10 +12,10 @@ export default function TeamStats({ t }) {
     <div className="space-y-5">
       {GROUPS.map(([group, items]) => (
         <div key={group}>
-          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">{group}</h3>
+          <h3 className="mb-2 text-xs font-semibold  text-slate-400">{group}</h3>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
             {items.map(([label, key, format = fmt]) => (
-              <div key={key} className="rounded-lg border border-slate-800 bg-slate-900 p-3">
+              <div key={key} className="rounded-lg border border-white/[0.08] bg-slate-900 p-3">
                 <div className="text-xs text-slate-400">{label}</div>
                 <div className="mt-1 text-xl font-semibold tabular-nums">{format(t[key])}</div>
                 {t.ranks?.[key] && (

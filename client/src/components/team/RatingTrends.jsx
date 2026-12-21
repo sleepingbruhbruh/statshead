@@ -35,7 +35,7 @@ function Tip({ active, payload, windowLabel }) {
   if (!active || !payload?.length) return null;
   const g = payload[0].payload;
   return (
-    <div className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs shadow-lg">
+    <div className="rounded-lg border border-white/10 bg-slate-900 px-3 py-2 text-xs shadow-lg">
       <div className="font-semibold text-slate-100">Game {g.n} · {g.date}</div>
       <div className="mb-1.5 text-slate-400">{g.matchup} · {g.result} {g.pts}–{g.opp_pts}</div>
       <table className="tabular-nums text-slate-300">
@@ -54,7 +54,7 @@ function Tip({ active, payload, windowLabel }) {
 
 function Tile({ label, value, sub }) {
   return (
-    <div className="rounded-lg border border-slate-800 bg-slate-950 p-3">
+    <div className="rounded-lg border border-white/[0.08] bg-slate-950 p-3">
       <div className="text-xs text-slate-400">{label}</div>
       <div className="mt-1 text-xl font-semibold tabular-nums">{value}</div>
       {sub && <div className="mt-0.5 text-xs text-slate-500 tabular-nums">{sub}</div>}
@@ -94,7 +94,7 @@ export default function RatingTrends({ games }) {
       <Chips items={WINDOWS} value={win} onChange={setWin} />
 
       <div>
-        <h3 className="mb-2 text-sm font-bold uppercase tracking-wide text-slate-300">Offense vs defense</h3>
+        <h3 className="mb-2 text-sm font-bold  text-slate-300">Offense vs defense</h3>
         <ResponsiveContainer width="100%" height={260}>
           <LineChart data={data} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
             <CartesianGrid stroke="#1e293b" vertical={false} />
@@ -111,7 +111,7 @@ export default function RatingTrends({ games }) {
       </div>
 
       <div>
-        <h3 className="mb-2 text-sm font-bold uppercase tracking-wide text-slate-300">Net rating</h3>
+        <h3 className="mb-2 text-sm font-bold  text-slate-300">Net rating</h3>
         <ResponsiveContainer width="100%" height={220}>
           <ComposedChart data={data} margin={{ top: 8, right: 8, left: -8, bottom: 0 }} barCategoryGap={2}>
             <CartesianGrid stroke="#1e293b" vertical={false} />

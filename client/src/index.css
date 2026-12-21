@@ -1,12 +1,111 @@
 @import "tailwindcss";
+@import "./fonts/figtree.css";
 
 @theme {
+  --color-brand-300: #fdba74;
   --color-brand-400: #fb923c;
   --color-brand-500: #f97316;
   --color-brand-600: #ea580c;
-  --font-sans: "Roboto", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --shadow-card: 0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 8px 24px -12px rgb(0 0 0 / 0.6);
 }
 
-body { font-family: var(--font-sans); }
+@layer base {
+  /* ---- Base ---------------------------------------------------------------- */
+  html {
+    color-scheme: dark;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    scroll-padding-top: 4rem;
+  }
 
-html, body, #root { height: 100%; }
+  /* Stop the page rubber-banding on mouse/trackpad devices; touch keeps pull-to-refresh. */
+  @media (pointer: fine) {
+    html { overscroll-behavior: none; }
+  }
+
+  body {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  html, body, #root { height: 100%; }
+
+  ::selection { background: rgb(249 115 22 / 0.35); color: #fff; }
+
+  /* Balanced headings avoid single-word last lines. */
+  h1, h2, h3 { text-wrap: balance; }
+  h1, h2, h3, h4 { scroll-margin-top: 4rem; }
+  p { text-wrap: pretty; }
+
+  /* Numbers line up in tables and stat tiles. */
+  table, dl, td, th { font-variant-numeric: tabular-nums; }
+
+  /* Tap targets respond instantly (no double-tap-zoom delay). */
+  a, button, summary, select, label, input[type="checkbox"], input[type="radio"], [role="tab"] {
+    touch-action: manipulation;
+  }
+
+  /* ---- Focus: one consistent, visible ring for keyboard users ---------------- */
+  :focus { outline: none; }
+  :focus-visible {
+    outline: 2px solid var(--color-brand-400);
+    outline-offset: 2px;
+  }
+  input:focus-visible, textarea:focus-visible, select:focus-visible {
+    outline-offset: 0;
+    border-color: var(--color-brand-500);
+  }
+
+  /* ---- Form controls on a dark theme ---------------------------------------- */
+  select, input, textarea { color: inherit; }
+  select { background-color: var(--color-slate-900); color: var(--color-slate-100); }
+  option { background-color: var(--color-slate-900); color: var(--color-slate-100); }
+  input::placeholder, textarea::placeholder { color: var(--color-slate-500); }
+  input[type="number"] { font-variant-numeric: tabular-nums; }
+
+  /* ---- Scrollbars ------------------------------------------------------------ */
+  * { scrollbar-width: thin; scrollbar-color: var(--color-slate-700) transparent; }
+}
+
+@layer components {
+  /* ---- Skip link ------------------------------------------------------------- */
+  .skip-link {
+    position: fixed;
+    left: 1rem;
+    top: 0.75rem;
+    z-index: 100;
+    transform: translateY(-200%);
+    border-radius: 0.5rem;
+    background: var(--color-brand-500);
+    padding: 0.5rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--color-slate-950);
+  }
+  .skip-link:focus-visible { transform: none; }
+
+  /* ---- Page backdrop --------------------------------------------------------- */
+  .app-backdrop {
+    background: var(--color-slate-950);
+  }
+}
+
+/* ---- Entrance animation (transform/opacity only) --------------------------- */
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.rise-in { animation: rise-in 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+/* ---- Honor reduced-motion -------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

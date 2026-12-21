@@ -83,7 +83,7 @@ export default function ChatPage() {
           <div className="mx-auto max-w-5xl space-y-4 px-4 py-6">
             {messages.length === 0 && !sending && (
               <div className="py-16 text-center">
-                <div className="text-5xl">🏀</div>
+                <div className="text-5xl" aria-hidden="true">🏀</div>
                 <h1 className="mt-4 text-2xl font-bold">Ask StatsHead anything about the NBA</h1>
                 <p className="mt-2 text-sm text-slate-400">
                   Players, teams, comparisons, trends, shot charts, salaries and league leaders, in plain English.
@@ -93,7 +93,7 @@ export default function ChatPage() {
                     <button
                       key={ex}
                       onClick={() => send(ex)}
-                      className="rounded-xl border border-slate-800 bg-slate-900 p-3 text-left text-sm text-slate-300 hover:border-brand-500"
+                      className="rounded-xl border border-white/[0.08] bg-slate-900 p-3 text-left text-sm text-slate-300 transition-colors hover:border-brand-500 hover:text-white"
                     >
                       {ex}
                     </button>
@@ -102,11 +102,11 @@ export default function ChatPage() {
               </div>
             )}
             {messages.map((m, i) => <MessageBubble key={i} message={m} />)}
-            {sending && <p className="animate-pulse text-sm text-slate-400">StatsHead is looking up stats…</p>}
+            {sending && <p role="status" aria-live="polite" className="motion-safe:animate-pulse text-sm text-slate-400">StatsHead is looking up stats…</p>}
             <div ref={bottom} />
           </div>
         </div>
-        <div className="border-t border-slate-800 bg-slate-950 p-4">
+        <div className="border-t border-white/[0.08] bg-slate-950 p-4">
           <div className="mx-auto max-w-5xl">
             <ChatInput onSend={send} disabled={sending} />
           </div>

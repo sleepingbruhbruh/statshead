@@ -24,9 +24,9 @@ const STAT_TILES = [
 
 export function SubSection({ title, right, children }) {
   return (
-    <section className="space-y-3 border-t border-slate-800 p-5">
+    <section className="space-y-3 border-t border-white/[0.08] p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-bold uppercase tracking-wide text-slate-300">{title}</h3>
+        <h3 className="text-sm font-bold  text-slate-300">{title}</h3>
         {right}
       </div>
       {children}
@@ -67,24 +67,24 @@ function Summary({ b, player, awards, career }) {
       </div>
       <div className="min-w-0 space-y-4 p-5">
         <div>
-          <Link to={`/players/${p.id}`} className="text-2xl font-extrabold uppercase leading-tight tracking-wide hover:text-brand-400">{p.name}</Link>
+          <Link to={`/players/${p.id}`} className="text-2xl font-extrabold leading-tight tracking-tight hover:text-brand-400">{p.name}</Link>
           {p.is_active && p.team_name ? (
-            <Link to={`/teams/${p.team_id}`} className="mt-1 flex items-center gap-2 font-semibold uppercase tracking-wide text-brand-400 hover:underline">
+            <Link to={`/teams/${p.team_id}`} className="mt-1 flex items-center gap-2 font-semibold  text-brand-400 hover:underline">
               <TeamLogo abbr={p.team} size="size-6" />{p.team_name}
             </Link>
           ) : (
-            <p className="mt-1 text-sm uppercase tracking-wide text-slate-500">{p.is_active ? 'Free agent' : 'Retired'}</p>
+            <p className="mt-1 text-sm  text-slate-500">{p.is_active ? 'Free agent' : 'Retired'}</p>
           )}
           <p className="mt-1 text-sm text-slate-400">{info.join(' · ')}{p.from_year ? ` · ${p.from_year}–${p.is_active ? 'now' : p.to_year}` : ''}</p>
         </div>
         {showAwards && <Accolades items={awards.data?.accolades} />}
         {line?.row && (
           <div>
-            <p className="mb-2 text-xs uppercase tracking-wide text-slate-500">{line.label}</p>
+            <p className="mb-2 text-xs  text-slate-500">{line.label}</p>
             <dl className="grid grid-cols-5 gap-2 sm:grid-cols-10">
               {STAT_TILES.map(([label, key, f = fmt]) => (
-                <div key={key} className="rounded-lg border border-slate-800 bg-slate-950/60 px-2 py-1.5 text-center">
-                  <dt className="text-[10px] uppercase tracking-wide text-slate-500">{label}</dt>
+                <div key={key} className="rounded-lg border border-white/[0.08] bg-slate-950/60 px-2 py-1.5 text-center">
+                  <dt className="text-[10px]  text-slate-500">{label}</dt>
                   <dd className="text-sm font-semibold tabular-nums">{f(line.row[key])}</dd>
                 </div>
               ))}
@@ -175,10 +175,10 @@ export default function PlayerBlock({ block: b }) {
   const career = useAsync(() => api.getPlayerCareer(b.id), [b.id]);
 
   if (!player.data) {
-    return <div className="rounded-xl border border-slate-800 bg-slate-900 p-5"><Status {...player} /></div>;
+    return <div className="rounded-xl border border-white/[0.08] bg-slate-900 p-5"><Status {...player} /></div>;
   }
   return (
-    <article className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
+    <article className="overflow-hidden rounded-xl border border-white/[0.08] bg-slate-900">
       <Summary b={b} player={player.data} awards={awards} career={career} />
       {b.career && <CareerSection b={b} player={player.data} career={career} />}
       {b.percentiles && <PercentilesSection id={b.id} season={b.percentiles.season} />}

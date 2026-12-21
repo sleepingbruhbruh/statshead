@@ -14,7 +14,7 @@ function RadarTooltip({ active, payload, players }) {
   if (!active || !payload?.length) return null;
   const d = payload[0].payload;
   return (
-    <div className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs shadow-lg">
+    <div className="rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-xs shadow-lg">
       <div className="mb-1 font-semibold text-slate-100">{d.label}{d.stat === 'tov' && ' (lower is better)'}</div>
       {players.map((p, i) => (
         <div key={p.id} className="flex items-center gap-2 text-slate-300">
@@ -67,7 +67,7 @@ export default function CompareRadar({ players, careers }) {
   return (
     <div className="space-y-4">
       <div className="space-y-3">
-        <h3 className="text-sm font-bold uppercase tracking-wide text-slate-300">Percentile vs league</h3>
+        <h3 className="text-sm font-bold  text-slate-300">Percentile vs league</h3>
         <div className="flex flex-wrap gap-3">
           {players.map((p, i) => (
             <label key={p.id} className="flex items-center gap-2 text-sm text-slate-300">
@@ -77,7 +77,7 @@ export default function CompareRadar({ players, careers }) {
                 <select
                   value={seasonFor[i]}
                   onChange={(e) => pick(i, e.target.value)}
-                  className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-sm"
+                  className="rounded-lg border border-white/10 bg-slate-900 px-2 py-1 text-sm"
                   aria-label={`${p.name} percentile season`}
                 >
                   {playerSeasons[i].map((s) => <option key={s}>{s}</option>)}
@@ -119,7 +119,7 @@ export default function CompareRadar({ players, careers }) {
           <div className="overflow-x-auto">
             <table className="w-full whitespace-nowrap text-sm tabular-nums">
               <thead>
-                <tr className="text-xs uppercase tracking-wide text-slate-400">
+                <tr className="text-xs  text-slate-400">
                   <th className="px-2 py-1.5 text-left font-semibold">Stat</th>
                   {shown.map((p) => (
                     <th key={p.id} className="px-2 py-1.5 text-right font-semibold">
@@ -136,7 +136,7 @@ export default function CompareRadar({ players, careers }) {
                 {points.map((r) => {
                   const best = Math.max(...shown.map((p) => r[`p${p.i}`] ?? -1));
                   return (
-                    <tr key={r.stat} className="border-t border-slate-800">
+                    <tr key={r.stat} className="border-t border-white/[0.08]">
                       <td className="px-2 py-1.5 font-medium text-slate-300">{r.label}</td>
                       {shown.map((p) => {
                         const v = r[`p${p.i}`];

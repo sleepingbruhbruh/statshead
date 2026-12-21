@@ -49,7 +49,7 @@ export default function Roster({ players, isCurrent }) {
     const active = sort?.key === key;
     return (
       <th className={`px-3 py-2.5 ${align}`} aria-sort={active ? (sort.dir === 'desc' ? 'descending' : 'ascending') : undefined}>
-        <button onClick={() => cycleSort(key)} className={`uppercase hover:text-white ${active ? 'text-brand-400' : ''}`}>
+        <button onClick={() => cycleSort(key)} className={` hover:text-white ${active ? 'text-brand-400' : ''}`}>
           {label}{active && (sort.dir === 'desc' ? ' ↓' : ' ↑')}
         </button>
       </th>
@@ -58,10 +58,10 @@ export default function Roster({ players, isCurrent }) {
 
   return (
     <div className="space-y-2">
-      <div className="overflow-x-auto rounded-xl border border-slate-800">
+      <div className="overflow-x-auto rounded-xl border border-white/[0.08]">
         <table className="w-full whitespace-nowrap text-sm tabular-nums">
           <thead>
-            <tr className="bg-slate-800 text-xs font-semibold uppercase tracking-wide text-slate-300">
+            <tr className="bg-slate-800 text-xs font-semibold  text-slate-300">
               {th('jersey', '#', 'text-left')}
               <th className="px-3 py-2.5 text-left">Player</th>
               <th className="px-3 py-2.5 text-left">Pos</th>
@@ -73,7 +73,7 @@ export default function Roster({ players, isCurrent }) {
           </thead>
           <tbody className="bg-slate-900">
             {rows.map((p) => (
-              <tr key={p.id} className={`border-t border-slate-800/70 hover:bg-slate-800/40 ${p.on_roster ? '' : 'text-slate-400'}`}>
+              <tr key={p.id} className={`border-t border-white/[0.06] hover:bg-slate-800/40 ${p.on_roster ? '' : 'text-slate-400'}`}>
                 <td className="px-3 py-1.5 text-slate-400">{p.jersey ?? ''}</td>
                 <td className="px-3 py-1.5">
                   <Link to={`/players/${p.id}`} className="flex items-center gap-2 font-medium hover:text-brand-400">

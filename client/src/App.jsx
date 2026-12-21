@@ -1,16 +1,18 @@
-import { Routes, Route } from 'react-router-dom';
+import { lazy } from 'react';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import Layout from './components/layout/Layout.jsx';
-import ChatPage from './pages/ChatPage.jsx';
-import PlayersPage from './pages/PlayersPage.jsx';
-import PlayerPage from './pages/PlayerPage.jsx';
-import ComparePage from './pages/ComparePage.jsx';
-import LeadersPage from './pages/LeadersPage.jsx';
-import FullLeadersPage from './pages/FullLeadersPage.jsx';
-import QueryPage from './pages/QueryPage.jsx';
-import TeamsPage from './pages/TeamsPage.jsx';
-import TeamPage from './pages/TeamPage.jsx';
-import HomePage from './pages/HomePage.jsx';
-import AuthPage from './pages/AuthPage.jsx';
+
+// Each page is its own chunk so the first load only fetches what the route needs.
+const ChatPage = lazy(() => import('./pages/ChatPage.jsx'));
+const PlayersPage = lazy(() => import('./pages/PlayersPage.jsx'));
+const PlayerPage = lazy(() => import('./pages/PlayerPage.jsx'));
+const ComparePage = lazy(() => import('./pages/ComparePage.jsx'));
+const LeadersPage = lazy(() => import('./pages/LeadersPage.jsx'));
+const FullLeadersPage = lazy(() => import('./pages/FullLeadersPage.jsx'));
+const TeamsPage = lazy(() => import('./pages/TeamsPage.jsx'));
+const TeamPage = lazy(() => import('./pages/TeamPage.jsx'));
+const HomePage = lazy(() => import('./pages/HomePage.jsx'));
+const AuthPage = lazy(() => import('./pages/AuthPage.jsx'));
 
 export default function App() {
   return (
@@ -24,7 +26,7 @@ export default function App() {
         <Route path="/compare" element={<ComparePage />} />
         <Route path="/leaders" element={<LeadersPage />} />
         <Route path="/leaders/full" element={<FullLeadersPage />} />
-        <Route path="/filter" element={<QueryPage />} />
+        <Route path="/filter" element={<Navigate to="/players" replace />} />
         <Route path="/teams" element={<TeamsPage />} />
         <Route path="/teams/:id" element={<TeamPage />} />
         <Route path="/login" element={<AuthPage />} />

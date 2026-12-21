@@ -28,22 +28,27 @@ export default function PlayerSearch({ onSelect, placeholder = 'Search players�
   return (
     <div className="relative">
       <input
+        type="search"
+        name="player-search"
+        aria-label={placeholder.replace(/…$/, '')}
+        autoComplete="off"
+        spellCheck={false}
         value={q}
         onChange={(e) => setQ(e.target.value)}
         onFocus={() => results.length && setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
         placeholder={placeholder}
-        className="w-full rounded-lg border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm outline-none focus:border-brand-500"
+        className="w-full rounded-lg border border-white/10 bg-slate-950 px-4 py-2.5 text-sm transition-colors"
       />
       {error && <p className="mt-1 text-xs text-red-400">⚠ {error.message}</p>}
       {open && (
-        <ul className="absolute z-10 mt-1 max-h-72 w-full overflow-y-auto rounded-lg border border-slate-700 bg-slate-900 shadow-xl">
+        <ul aria-live="polite" className="absolute z-10 mt-1 max-h-72 w-full overflow-y-auto rounded-lg border border-white/10 bg-slate-900 shadow-xl">
           {results.length === 0 && <li className="px-4 py-2 text-sm text-slate-400">No players found</li>}
           {results.map((p) => (
             <li key={p.id}>
               <button
                 onMouseDown={() => pick(p)}
-                className="flex w-full justify-between px-4 py-2 text-left text-sm hover:bg-slate-800"
+                className="flex w-full justify-between px-4 py-2 text-left text-sm transition-colors hover:bg-slate-800 focus-visible:bg-slate-800"
               >
                 <span>{p.name}</span>
                 {p.is_active === false

@@ -91,7 +91,7 @@ export default function PayrollChart({ data }) {
   const lineLabel = (l) => (
     <div
       key={l.key}
-      className="absolute -translate-x-1/2 whitespace-nowrap text-[11px] font-semibold uppercase tracking-wide text-slate-300"
+      className="absolute -translate-x-1/2 whitespace-nowrap text-[11px] font-semibold  text-slate-300"
       style={{ left: `${pctOf(cap[l.key])}%` }}
       title={`${l.full}: ${money(cap[l.key])}`}
     >
@@ -125,7 +125,7 @@ export default function PayrollChart({ data }) {
               style={{ left: `${pctOf(cap[l.key])}%` }} />
           ))}
           {hovered && (
-            <div className="pointer-events-none absolute bottom-full z-10 mb-7 -translate-x-1/2 whitespace-nowrap rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs shadow-lg"
+            <div className="pointer-events-none absolute bottom-full z-10 mb-7 -translate-x-1/2 whitespace-nowrap rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-xs shadow-lg"
               style={{ left: `${Math.min(88, Math.max(12, segments[active].left + segments[active].width / 2))}%` }}>
               <div className="font-semibold text-slate-100">{hovered.name}</div>
               <div className="tabular-nums text-slate-300">{money(hovered.salary)} · {((hovered.salary / total) * 100).toFixed(1)}% of payroll</div>
@@ -134,7 +134,7 @@ export default function PayrollChart({ data }) {
         </div>
 
         {/* axis */}
-        <div className="absolute inset-x-0 bottom-0 h-4 border-t border-slate-800 text-[11px] tabular-nums text-slate-500">
+        <div className="absolute inset-x-0 bottom-0 h-4 border-t border-white/[0.08] text-[11px] tabular-nums text-slate-500">
           {ticks.map((t) => (
             <span key={t} className={`absolute top-1 ${t === 0 ? '' : '-translate-x-1/2'}`} style={{ left: `${pctOf(t)}%` }}>
               {t === 0 ? '$0' : moneyShort(t, 0)}
@@ -157,7 +157,7 @@ export default function PayrollChart({ data }) {
       <ol className="gap-x-8 sm:columns-2">
         {players.map((p, i) => (
           <li key={`${p.id}-${p.name}`} onMouseEnter={() => setActive(i)} onMouseLeave={() => setActive(null)}
-            className={`flex break-inside-avoid items-center gap-3 border-t border-slate-800/70 py-1.5 text-sm ${active === i ? 'bg-slate-800/40' : ''}`}>
+            className={`flex break-inside-avoid items-center gap-3 border-t border-white/[0.06] py-1.5 text-sm ${active === i ? 'bg-slate-800/40' : ''}`}>
             <span className="w-5 text-right text-xs tabular-nums text-slate-500">{i + 1}</span>
             <span className="size-3 shrink-0 rounded-sm" style={{ background: fillOf(i) }} />
             {p.id ? (

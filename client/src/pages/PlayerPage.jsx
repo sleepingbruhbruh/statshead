@@ -127,8 +127,8 @@ export default function PlayerPage() {
             {radarSeasons.length > 0 && salaries.data && <SalaryPanel data={salaries.data} season={season} />}
             {radarSeasons.length > 0 && (
             <div className="grid gap-6 xl:grid-cols-2">
-            <div className="rounded-xl border border-slate-800 bg-slate-900 p-5">
-              <h3 className="mb-4 text-sm font-bold uppercase tracking-wide text-slate-300">Percentile vs league</h3>
+            <div className="rounded-xl border border-white/[0.08] bg-slate-900 p-5">
+              <h3 className="mb-4 text-sm font-bold  text-slate-300">Percentile vs league</h3>
               <Status {...percentiles} />
               {percentiles.data && (
                 <>
@@ -141,8 +141,8 @@ export default function PlayerPage() {
                 </>
               )}
             </div>
-            <div className="rounded-xl border border-slate-800 bg-slate-900 p-5">
-              <h3 className="mb-4 text-sm font-bold uppercase tracking-wide text-slate-300">Shot chart</h3>
+            <div className="rounded-xl border border-white/[0.08] bg-slate-900 p-5">
+              <h3 className="mb-4 text-sm font-bold  text-slate-300">Shot chart</h3>
               <Status {...shots} />
               {shots.data && <ShotChart data={shots.data} />}
             </div>
@@ -151,7 +151,7 @@ export default function PlayerPage() {
           </Section>
 
           <Section title="Career trends">
-            <div className="rounded-xl border border-slate-800 bg-slate-900 p-5">
+            <div className="rounded-xl border border-white/[0.08] bg-slate-900 p-5">
               <Status {...career} />
               {career.data && (
                 <CareerTrends key={id} players={[{ id: Number(id), name: p?.name ?? 'Player' }]} careers={[seasons]} height={300} />

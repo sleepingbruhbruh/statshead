@@ -25,26 +25,26 @@ function Header({ team, stats, season, seasonType }) {
       </div>
       <div className="space-y-3 p-5">
         <div>
-          <Link to={`/teams/${team.id}?season=${season}`} className="text-2xl font-extrabold uppercase leading-tight tracking-wide hover:text-brand-400">{team.name}</Link>
+          <Link to={`/teams/${team.id}?season=${season}`} className="text-2xl font-extrabold leading-tight tracking-tight hover:text-brand-400">{team.name}</Link>
           <p className="mt-1 text-sm text-slate-400">{season} {seasonType === REGULAR ? 'regular season' : 'playoffs'}</p>
         </div>
         {stats && (
           <dl className="flex flex-wrap gap-x-8 gap-y-3">
             <div>
-              <dt className="text-[11px] uppercase tracking-wider text-slate-500">Record</dt>
+              <dt className="text-[11px]  text-slate-500">Record</dt>
               <dd className="text-3xl font-bold tabular-nums">{stats.w ?? '—'}–{stats.l ?? '—'}</dd>
             </div>
             <div>
-              <dt className="text-[11px] uppercase tracking-wider text-slate-500">Win %</dt>
+              <dt className="text-[11px]  text-slate-500">Win %</dt>
               <dd className="text-xl font-semibold tabular-nums">{pct(stats.w_pct)}</dd>
               {stats.ranks?.w_pct && <dd className="text-xs text-slate-500">{ordinal(stats.ranks.w_pct)} of {stats.teams_in_league}</dd>}
             </div>
             <div>
-              <dt className="text-[11px] uppercase tracking-wider text-slate-500">Net rating</dt>
+              <dt className="text-[11px]  text-slate-500">Net rating</dt>
               <dd className="text-xl font-semibold tabular-nums">{signed(stats.net_rating)}</dd>
             </div>
             <div>
-              <dt className="text-[11px] uppercase tracking-wider text-slate-500">Pace</dt>
+              <dt className="text-[11px]  text-slate-500">Pace</dt>
               <dd className="text-xl font-semibold tabular-nums">{fmt(stats.pace)}</dd>
             </div>
           </dl>
@@ -104,10 +104,10 @@ export default function TeamBlock({ block: b }) {
   const onlyStats = !b.roster && !b.payroll && !b.games;
 
   if (!team) {
-    return <div className="rounded-xl border border-slate-800 bg-slate-900 p-5"><Status {...teams} /></div>;
+    return <div className="rounded-xl border border-white/[0.08] bg-slate-900 p-5"><Status {...teams} /></div>;
   }
   return (
-    <article className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
+    <article className="overflow-hidden rounded-xl border border-white/[0.08] bg-slate-900">
       <Header team={team} stats={stats.data} season={season} seasonType={seasonType} />
       {onlyStats && (
         <SubSection title={`${season} team stats`} right={<Updated at={stats.data?.lastUpdated} />}>

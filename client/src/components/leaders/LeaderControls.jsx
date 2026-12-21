@@ -27,7 +27,7 @@ export function useLeaderParams(allowedStats) {
 
 export function ModeTabs({ mode, onChange }) {
   return (
-    <div role="tablist" aria-label="Stat type" className="inline-flex rounded-lg border border-slate-700 bg-slate-900 p-0.5">
+    <div role="tablist" aria-label="Stat type" className="inline-flex rounded-lg border border-white/10 bg-slate-900 p-0.5">
       {LEADER_MODES.map((m) => (
         <button
           key={m.key}
@@ -51,7 +51,7 @@ export function SeasonSelect({ season, onChange }) {
       value={season}
       onChange={(e) => onChange(e.target.value)}
       aria-label="Season"
-      className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm"
+      className="rounded-lg border border-white/10 bg-slate-900 px-3 py-1.5 text-sm"
     >
       {SEASONS.map((s) => <option key={s}>{s}</option>)}
     </select>

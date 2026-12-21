@@ -9,9 +9,9 @@ import { LeadersBlock, PlayersBlock, QueryBlock } from './ListBlocks.jsx';
 
 function CompareBlock({ block: b }) {
   const players = useAsync(() => Promise.all(b.ids.map((id) => api.getPlayer(id))), [b.ids.join(',')]);
-  if (!players.data) return <div className="rounded-xl border border-slate-800 bg-slate-900 p-5"><Status {...players} /></div>;
+  if (!players.data) return <div className="rounded-xl border border-white/[0.08] bg-slate-900 p-5"><Status {...players} /></div>;
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900 p-5">
+    <div className="rounded-xl border border-white/[0.08] bg-slate-900 p-5">
       <Comparison players={players.data.map((p, i) => ({ ...p, color: SERIES_COLORS[i] }))} stats={b.stats} height={260} />
     </div>
   );

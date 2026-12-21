@@ -17,11 +17,11 @@ export default function TeamsPage() {
           <li key={team.id}>
             <Link
               to={`/teams/${team.id}`}
-              className="flex h-full flex-col items-center gap-3 rounded-xl border border-slate-800 bg-slate-900 p-4 text-center transition hover:border-brand-500 hover:bg-slate-800/60"
+              className="flex h-full flex-col items-center gap-3 rounded-xl border border-white/[0.08] bg-slate-900 p-4 text-center transition hover:border-brand-500 hover:bg-slate-800/60"
             >
               <TeamLogo abbr={team.abbreviation} size="size-16" />
               <span>
-                <span className="block text-xs uppercase tracking-wide text-slate-400">{team.city}</span>
+                <span className="block text-xs  text-slate-400">{team.city}</span>
                 <span className="block font-bold">{team.nickname}</span>
               </span>
             </Link>

@@ -21,9 +21,9 @@ export default function SalaryPanel({ data, season }) {
   const capShare = (s, total) => (caps[s] ? `${((total / caps[s]) * 100).toFixed(1)}% of cap` : null);
 
   return (
-    <div className="flex flex-wrap items-center gap-x-8 gap-y-3 rounded-xl border border-slate-800 bg-slate-900 px-5 py-4">
+    <div className="flex flex-wrap items-center gap-x-8 gap-y-3 rounded-xl border border-white/[0.08] bg-slate-900 px-5 py-4">
       <div>
-        <div className="text-xs font-bold uppercase tracking-wide text-slate-300">{season} salary</div>
+        <div className="text-xs font-bold  text-slate-300">{season} salary</div>
         {rows.length ? (
           <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
             <span className="text-3xl font-bold">{money(totals.get(season))}</span>

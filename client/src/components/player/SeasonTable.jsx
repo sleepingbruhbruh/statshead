@@ -102,10 +102,10 @@ export default function SeasonTable({ rows, career, playoffs = false }) {
   const prev = last.season === currentSeason() && rows.length > 1 ? rows.at(-2) : null;
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-800">
+    <div className="overflow-x-auto rounded-xl border border-white/[0.08]">
       <table className="w-full whitespace-nowrap text-[13px] tabular-nums">
         <thead>
-          <tr className="bg-slate-800 text-left text-xs font-semibold uppercase tracking-wide text-slate-300">
+          <tr className="bg-slate-800 text-left text-xs font-semibold  text-slate-300">
             <th className="px-2 py-2.5">Season</th>
             <th className="px-2 py-2.5">Team</th>
             <th className="px-2 py-2.5 text-right">Age</th>
@@ -118,7 +118,7 @@ export default function SeasonTable({ rows, career, playoffs = false }) {
             const open = expanded.has(r.season);
             return (
               <Fragment key={r.season}>
-                <tr className="border-t border-slate-800/70 hover:bg-slate-800/40">
+                <tr className="border-t border-white/[0.06] hover:bg-slate-800/40">
                   <td className="px-2 py-2 font-semibold">{r.season}</td>
                   <td className="px-2 py-2 text-brand-400">
                     <TeamCell row={r} season={r.season} playoffs={playoffs} open={open} onToggle={() => toggle(r.season)} />
