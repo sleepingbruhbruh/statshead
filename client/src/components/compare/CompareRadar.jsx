@@ -20,7 +20,7 @@ function RadarTooltip({ active, payload, players }) {
         <div key={p.id} className="flex items-center gap-2 text-slate-300">
           <span className="size-2 rounded-full" style={{ background: p.color }} />
           <span className="flex-1">{p.name}</span>
-          <span className="tabular-nums">{d[`p${i}`] ?? '—'} · {showValue(d.stat, d[`v${i}`])}</span>
+          <span className="tabular-nums">{showValue(d.stat, d[`v${i}`])} · {d[`p${i}`] ?? '—'}</span>
         </div>
       ))}
     </div>
@@ -143,10 +143,10 @@ export default function CompareRadar({ players, careers }) {
                         return (
                           <td key={p.id} className="px-2 py-1.5 text-right">
                             <span className={v != null && v === best && shown.length > 1 ? 'font-bold text-slate-50' : 'text-slate-300'}>
-                              {v ?? '—'}
+                              {showValue(r.stat, r[`v${p.i}`])}
                             </span>
                             <span className="ml-1.5 text-xs text-slate-500">
-                              {showValue(r.stat, r[`v${p.i}`])}
+                              ({v ?? '—'})
                               {r[`q${p.i}`] === false && v != null && <span className="ml-0.5 text-amber-400" title="Below the games or volume minimum">*</span>}
                             </span>
                           </td>
@@ -158,7 +158,7 @@ export default function CompareRadar({ players, careers }) {
               </tbody>
             </table>
             <p className="mt-3 text-xs text-slate-500">
-              Percentile among players that season (100 = best; for TOV, fewer is better), with the per-game value beside it.
+              Per-game value, with the percentile among players that season in parentheses (100 = best; for TOV, fewer is better).
               Bold is the best of the group. * below the games or shot-volume minimum.
             </p>
           </div>
