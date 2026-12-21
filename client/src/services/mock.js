@@ -287,6 +287,24 @@ export async function getTeamStats(id, season) {
   };
 }
 
+export async function getStandings(season = SEASONS.at(-1)) {
+  await delay();
+  const rand = seeded(SEASONS.indexOf(season) + 11);
+  const rows = TEAMS.map((t, i) => {
+    const w = Math.round(20 + rand() * 40);
+    return {
+      id: t.id, name: t.name, conference: i % 2 ? 'West' : 'East', division: 'Division',
+      w, l: 82 - w, w_pct: +(w / 82).toFixed(3), home: `${Math.round(w / 2)}-${Math.round((82 - w) / 2)}`,
+      road: `${Math.round(w / 2)}-${Math.round((82 - w) / 2)}`, l10: '6-4', ppg: 110, opp_ppg: 108, diff: 2, streak: 'W2', conf_record: '10-8', clinch: '',
+    };
+  });
+  for (const conf of ['East', 'West']) {
+    const group = rows.filter((r) => r.conference === conf).sort((a, b) => b.w - a.w);
+    group.forEach((r, i) => { r.conf_rank = i + 1; r.conf_gb = group[0].w - r.w; });
+  }
+  return { season, teams: rows, lastUpdated: now() };
+}
+
 const teamOf = (id) => {
   const t = TEAMS.find((x) => x.id === Number(id));
   if (!t) throw new Error('Team not found');

@@ -33,7 +33,7 @@ function Field({ label, children }) {
   );
 }
 
-function TeamCard({ team, stats, coach, season, seasons, onSeason, seasonType, onSeasonType }) {
+function TeamCard({ team, stats, standing, coach, season, seasons, onSeason, seasonType, onSeasonType }) {
   return (
     <aside className="overflow-hidden rounded-xl border border-white/[0.08] bg-slate-900">
       <div className="flex h-44 items-center justify-center bg-gradient-to-b from-brand-600/40 to-slate-800">
@@ -48,6 +48,17 @@ function TeamCard({ team, stats, coach, season, seasons, onSeason, seasonType, o
               <span className="ml-2 text-sm font-normal text-slate-400">{season}</span>
             </p>
           )}
+          {stats && (standing || stats.ranks?.w_pct) && (
+            <p className="mt-2 text-sm text-slate-300">
+              {standing && (
+                <Link to={`/standings?season=${season}&team=${team?.id}`} className="hover:text-brand-400 hover:underline">
+                  {ordinal(standing.conf_rank)} in {standing.conference}
+                </Link>
+              )}
+              {standing && stats.ranks?.w_pct && <span className="text-slate-500"> · </span>}
+              {stats.ranks?.w_pct && <span>{ordinal(stats.ranks.w_pct)} in NBA</span>}
+            </p>
+          )}
         </div>
 
         <div className="space-y-3 border-t border-white/[0.08] pt-4">
@@ -57,14 +68,12 @@ function TeamCard({ team, stats, coach, season, seasons, onSeason, seasonType, o
 
         <dl className="grid grid-cols-2 gap-x-4 gap-y-4 border-t border-white/[0.08] pt-4 text-sm">
           <Field label="Win %">{stats ? pct(stats.w_pct) : null}</Field>
-          <Field label="League rank">
-            {stats?.ranks?.w_pct ? `${ordinal(stats.ranks.w_pct)} of ${stats.teams_in_league}` : null}
-          </Field>
           <Field label="Net rating">{stats ? signed(stats.net_rating) : null}</Field>
           <Field label="Pace">{stats ? fmt(stats.pace) : null}</Field>
           <Field label="Head coach">{coach}</Field>
           <Field label="Founded">{team?.year_founded}</Field>
         </dl>
+
         <Link to="/teams" className="block text-sm text-brand-400 hover:underline">← All teams</Link>
       </div>
     </aside>
@@ -99,6 +108,9 @@ export default function TeamPage() {
   const stats = useAsync(() => api.getTeamStats(id, season, seasonType), [id, season, seasonType]);
   const roster = useAsync(() => api.getTeamRoster(id, season, seasonType), [id, season, seasonType]);
   const games = useAsync(() => api.getTeamGames(id, season, seasonType), [id, season, seasonType]);
+  // Conference rank comes from the regular-season standings.
+  const standings = useAsync(() => api.getStandings(season), [season]);
+  const standing = seasonType === REGULAR ? standings.data?.teams?.find((t) => String(t.id) === id) : null;
   const payroll = useAsync(() => api.getTeamPayroll(id, season), [id, season]);
   // Rating trends are for the current regular season; reuse the game log when it is that one.
   const trendGames = useAsync(
@@ -119,7 +131,7 @@ export default function TeamPage() {
         <div className="space-y-3 lg:sticky lg:top-6 lg:self-start">
           <Status loading={teams.loading} error={teams.error} />
           <TeamCard
-            team={team} stats={stats.data} coach={coach}
+            team={team} stats={stats.data} standing={standing} coach={coach}
             season={season} seasons={seasons} onSeason={setSeasonChoice}
             seasonType={seasonType} onSeasonType={setSeasonType}
           />

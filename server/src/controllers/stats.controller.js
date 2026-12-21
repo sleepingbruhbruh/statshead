@@ -30,3 +30,7 @@ exports.teamStats = async (req, res) => {
   const { season, seasonType } = req.valid.query;
   res.json(await stats.getTeamStats(req.valid.params.id, season, seasonType));
 };
+
+exports.standings = async (req, res) => {
+  res.json(await stats.getStandings(req.valid.query.season));
+};

@@ -348,6 +348,11 @@ async function getTeamRoster(id, season, seasonType = REGULAR) {
   return { teamId: id, season: res.data.season, seasonType, players, coaches, ...meta(res) };
 }
 
+async function getStandings(season) {
+  const res = await nba.getStandings(season);
+  return { ...res.data, ...meta(res) };
+}
+
 // Every game of a season, newest first, with opponent score, running record and per-game ratings.
 async function getTeamGames(id, season, seasonType = REGULAR, lastN) {
   const res = await nba.getTeamGames(id, season, seasonType);
@@ -361,7 +366,7 @@ const { getPlayerSalaries, getTeamPayroll } = require('./salaryService');
 
 module.exports = {
   getPlayerSalaries, getTeamPayroll,
-  getTeamRoster, getTeamGames,
+  getTeamRoster, getTeamGames, getStandings,
   searchPlayers, listPlayers, getPlayer, getPlayerAwards, getCareer, getPlayerSeasonStats, getGames, getShots, comparePlayers,
   getPercentiles, getCareerPercentiles, getLeaders, queryPlayers, getTeams, resolveTeam, getTeamStats,
 };

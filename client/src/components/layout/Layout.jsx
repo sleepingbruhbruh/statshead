@@ -8,6 +8,7 @@ const links = [
   { to: '/compare', label: 'Compare' },
   { to: '/leaders', label: 'Leaders' },
   { to: '/teams', label: 'Teams' },
+  { to: '/standings', label: 'Standings' },
   { to: '/chat', label: 'Ask AI' },
 ];
 

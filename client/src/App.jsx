@@ -11,6 +11,7 @@ const LeadersPage = lazy(() => import('./pages/LeadersPage.jsx'));
 const FullLeadersPage = lazy(() => import('./pages/FullLeadersPage.jsx'));
 const TeamsPage = lazy(() => import('./pages/TeamsPage.jsx'));
 const TeamPage = lazy(() => import('./pages/TeamPage.jsx'));
+const StandingsPage = lazy(() => import('./pages/StandingsPage.jsx'));
 const HomePage = lazy(() => import('./pages/HomePage.jsx'));
 const AuthPage = lazy(() => import('./pages/AuthPage.jsx'));
 
@@ -29,6 +30,7 @@ export default function App() {
         <Route path="/filter" element={<Navigate to="/players" replace />} />
         <Route path="/teams" element={<TeamsPage />} />
         <Route path="/teams/:id" element={<TeamPage />} />
+        <Route path="/standings" element={<StandingsPage />} />
         <Route path="/login" element={<AuthPage />} />
       </Route>
     </Routes>

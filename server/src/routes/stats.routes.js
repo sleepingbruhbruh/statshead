@@ -1,4 +1,4 @@
-// Mounted at /api: serves /stats/* and /teams/*.
+// Mounted at /api: serves /stats/*, /teams/* and /standings.
 const router = require('express').Router();
 const c = require('../controllers/stats.controller');
 const validate = require('../middleware/validate');
@@ -33,6 +33,7 @@ router.post('/stats/query', validate({
   }),
 }), asyncHandler(c.query));
 
+router.get('/standings', validate({ query: z.object({ season }) }), asyncHandler(c.standings));
 router.get('/teams', asyncHandler(c.teams));
 router.get('/teams/:id/stats', validate({ params: idParam, query: z.object({ season, seasonType }) }), asyncHandler(c.teamStats));
 router.get('/teams/:id/roster', validate({ params: idParam, query: z.object({ season, seasonType }) }), asyncHandler(c.teamRoster));

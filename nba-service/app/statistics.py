@@ -1,6 +1,6 @@
 """Career stats, league-wide player stats (basic + advanced merged) and team stats."""
 from fastapi import APIRouter, HTTPException, Query
-from nba_api.stats.endpoints import leaguedashplayerstats, leaguedashteamstats, playercareerstats
+from nba_api.stats.endpoints import leaguedashplayerstats, leaguedashteamstats, leaguestandingsv3, playercareerstats
 from nba_api.stats.static import teams as static_teams
 
 from .schemas import SEASON_PATTERN, PerMode, SeasonType
@@ -122,3 +122,27 @@ def team_stats(team_id: int, season: str = Query(None, pattern=SEASON_PATTERN),
         "ranks": {k: v for k, v in ranks.items() if v is not None},
         "teams_in_league": len(basic_all),
     }
+
+
+@router.get("/standings")
+def standings(season: str = Query(None, pattern=SEASON_PATTERN)):
+    """Regular-season standings for every team, with conference/division rank and records."""
+    season = season or current_season()
+    rows = call_nba(leaguestandingsv3.LeagueStandingsV3, season=season).get("Standings") or []
+    if not rows:
+        raise HTTPException(status_code=404, detail="No standings for this season")
+    teams = []
+    for r in rows:
+        teams.append({
+            "id": r["TeamID"],
+            "name": f'{r.get("TeamCity")} {r.get("TeamName")}'.strip(),
+            "conference": clean(r.get("Conference")), "division": clean(r.get("Division")),
+            "conf_rank": clean(r.get("PlayoffRank")), "div_rank": clean(r.get("DivisionRank")),
+            "w": clean(r.get("WINS")), "l": clean(r.get("LOSSES")), "w_pct": clean(r.get("WinPCT")),
+            "conf_gb": clean(r.get("ConferenceGamesBack")), "div_gb": clean(r.get("DivisionGamesBack")),
+            "home": clean(r.get("HOME")), "road": clean(r.get("ROAD")), "l10": clean(r.get("L10")),
+            "conf_record": clean(r.get("ConferenceRecord")), "div_record": clean(r.get("DivisionRecord")),
+            "ppg": clean(r.get("PointsPG")), "opp_ppg": clean(r.get("OppPointsPG")), "diff": clean(r.get("DiffPointsPG")),
+            "streak": clean(r.get("strCurrentStreak")), "clinch": clean((r.get("ClinchIndicator") or "").strip(" -")),
+        })
+    return {"season": season, "teams": teams}

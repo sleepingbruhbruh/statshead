@@ -78,6 +78,9 @@ const live = {
   // body: { conditions: [{ stat, op, value }], season?, sortBy?, order?, limit?, minGames? }
   queryPlayers: (body) => request('/stats/query', { method: 'POST', body: JSON.stringify(body) }),
 
+  // -> { season, teams: [{ id, name, conference, division, conf_rank, w, l, w_pct, conf_gb, home, road, l10, ppg, opp_ppg, diff, streak, clinch }] }
+  getStandings: (season) => request(`/standings${qs({ season })}`),
+
   // Teams
   getTeams: () => request('/teams'),
   getTeamStats: (id, season, seasonType) => request(`/teams/${id}/stats${qs({ season, seasonType })}`),
