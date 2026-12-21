@@ -39,8 +39,8 @@ export default function PlayerPage() {
   // Every regular season played, newest first (game logs go back further than league-wide data).
   const logSeasons = [...new Set(seasons.map((s) => s.season))].reverse();
   const gameSeason = logSeason ?? logSeasons[0];
-  // Seasons with league-wide data, newest first.
-  const radarSeasons = [...new Set(seasons.map((s) => s.season))].filter((s) => s >= FIRST_LEAGUE_SEASON).reverse();
+  // Every season has a radar; before the league-wide data starts its percentiles are N/A.
+  const radarSeasons = logSeasons;
   const season = radarSeason ?? radarSeasons[0];
 
   useEffect(() => { setRadarSeason(null); setLogSeason(null); setLogPage(0); setTab('regular'); }, [id]);
@@ -55,7 +55,7 @@ export default function PlayerPage() {
     [id, season]
   );
   const shots = useAsync(
-    () => (season ? api.getPlayerShots(id, season) : Promise.resolve(null)),
+    () => (season && season >= FIRST_LEAGUE_SEASON ? api.getPlayerShots(id, season) : Promise.resolve(null)),
     [id, season]
   );
 
@@ -120,9 +120,6 @@ export default function PlayerPage() {
               )
             }
           >
-            {!career.loading && !radarSeasons.length && (
-              <p className="text-sm text-slate-400">Percentiles and shot charts are available from {FIRST_LEAGUE_SEASON} onward.</p>
-            )}
             {radarSeasons.length > 0 && salaries.error && <Status {...salaries} />}
             {radarSeasons.length > 0 && salaries.data && <SalaryPanel data={salaries.data} season={season} />}
             {radarSeasons.length > 0 && (
@@ -134,8 +131,9 @@ export default function PlayerPage() {
                 <>
                   <PercentileRadar data={percentiles.data} />
                   <p className="mt-4 text-xs text-slate-500">
-                    Rank among players with at least {percentiles.data.minGames} games in {percentiles.data.season}
-                    {' '}(100 = best; for TOV, fewer is better). * below the games or shot-volume minimum.
+                    {percentiles.data.noLeagueData
+                      ? `League-wide data starts in ${FIRST_LEAGUE_SEASON}, so percentiles for ${percentiles.data.season} are shown as 0. Per-game values are from the player's season line (N/A where not recorded).`
+                      : `Rank among players with at least ${percentiles.data.minGames} games in ${percentiles.data.season} (100 = best; for TOV, fewer is better). * below the games or shot-volume minimum.`}
                     {' '}<Updated at={percentiles.data.lastUpdated} />
                   </p>
                 </>
@@ -143,6 +141,9 @@ export default function PlayerPage() {
             </div>
             <div className="rounded-xl border border-white/[0.08] bg-slate-900 p-5">
               <h3 className="mb-4 text-sm font-bold  text-slate-300">Shot chart</h3>
+              {season < FIRST_LEAGUE_SEASON && (
+                <p className="text-sm text-slate-400">Shot charts are available from {FIRST_LEAGUE_SEASON} onward.</p>
+              )}
               <Status {...shots} />
               {shots.data && <ShotChart data={shots.data} />}
             </div>

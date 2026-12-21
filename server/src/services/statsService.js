@@ -235,7 +235,23 @@ function percentileOf(player, stat, rows, minGames) {
   return { ...base, percentile: Math.round((100 * (worse + tied / 2)) / pool.length) };
 }
 
+// Seasons before the league-wide tables exist: no pool to rank against, so every stat has percentile null (shown as
+// 0 / N/A by the client) and the value comes from the player's own career row when NBA.com recorded it.
+async function getEarlyPercentiles(id, season, seasonType) {
+  const [career, info] = await Promise.all([getCareer(id), getPlayer(id).catch(() => null)]);
+  const row = (seasonType === REGULAR ? career.seasons : career.playoffs).find((s) => s.season === season);
+  if (!row) throw new HttpError(404, `No ${seasonType} stats for player ${id} in ${season}`);
+  const stats = PERCENTILE_STATS.map((stat) => ({
+    stat, value: row[stat] ?? null, poolSize: 0, qualified: false, percentile: null,
+  }));
+  return {
+    playerId: id, name: info?.name ?? null, season, seasonType, perMode: 'PerGame',
+    minGames: null, gp: row.gp, stats, noLeagueData: true, lastUpdated: career.lastUpdated,
+  };
+}
+
 async function getPercentiles(id, season, seasonType = REGULAR) {
+  if (season && season < FIRST_LEAGUE_SEASON) return getEarlyPercentiles(id, season, seasonType);
   const league = await getLeagueRows(season, seasonType);
   const player = league.rows.find((r) => r.id === id);
   if (!player) throw new HttpError(404, `No ${seasonType} stats for player ${id} in ${league.season}`);

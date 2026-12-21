@@ -2,7 +2,7 @@ import { ResponsiveContainer, RadarChart, PolarGrid, PolarAngleAxis, PolarRadius
 import { PERCENT_STATS, SERIES_COLORS, STAT_LABELS, fmt } from '../../utils/format.js';
 
 const COLOR = SERIES_COLORS[0];
-const showValue = (stat, v) => (v == null ? '—' : PERCENT_STATS.has(stat) ? `${(v * 100).toFixed(1)}%` : fmt(v));
+const showValue = (stat, v) => (v == null ? 'N/A' : PERCENT_STATS.has(stat) ? `${(v * 100).toFixed(1)}%` : fmt(v));
 const ordinal = (n) => {
   const s = ['th', 'st', 'nd', 'rd'];
   const v = n % 100;
@@ -15,7 +15,7 @@ function RadarTooltip({ active, payload }) {
   return (
     <div className="rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-xs shadow-lg">
       <div className="font-semibold text-slate-100">{d.label}</div>
-      <div className="text-slate-300">{d.percentile == null ? 'No data' : `${ordinal(d.percentile)} percentile`}</div>
+      <div className="text-slate-300">{d.percentile == null ? 'N/A (0 on chart)' : `${ordinal(d.percentile)} percentile`}</div>
       <div className="text-slate-400">{showValue(d.stat, d.value)}{d.stat === 'tov' && ' (lower is better)'}</div>
     </div>
   );
@@ -51,7 +51,7 @@ export default function PercentileRadar({ data }) {
               <div className="h-full rounded-full" style={{ width: `${s.percentile ?? 0}%`, background: COLOR }} />
             </div>
             <span className="text-right font-semibold tabular-nums text-slate-100" title="Percentile">
-              {s.percentile ?? '—'}
+              {s.percentile ?? 'N/A'}
             </span>
             <span className="text-right tabular-nums text-slate-400">
               {showValue(s.stat, s.value)}

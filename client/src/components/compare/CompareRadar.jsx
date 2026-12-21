@@ -8,7 +8,7 @@ import { PERCENT_STATS, STAT_LABELS, fmt } from '../../utils/format.js';
 // LeagueDashPlayerStats (used for percentiles) starts in 1996-97.
 export const FIRST_LEAGUE_SEASON = '1996-97';
 
-const showValue = (stat, v) => (v == null ? '—' : PERCENT_STATS.has(stat) ? `${(v * 100).toFixed(1)}%` : fmt(v));
+const showValue = (stat, v) => (v == null ? 'N/A' : PERCENT_STATS.has(stat) ? `${(v * 100).toFixed(1)}%` : fmt(v));
 
 function RadarTooltip({ active, payload, players }) {
   if (!active || !payload?.length) return null;
@@ -20,7 +20,7 @@ function RadarTooltip({ active, payload, players }) {
         <div key={p.id} className="flex items-center gap-2 text-slate-300">
           <span className="size-2 rounded-full" style={{ background: p.color }} />
           <span className="flex-1">{p.name}</span>
-          <span className="tabular-nums">{showValue(d.stat, d[`v${i}`])} · {d[`p${i}`] ?? '—'}</span>
+          <span className="tabular-nums">{showValue(d.stat, d[`v${i}`])} · {d[`p${i}`] ?? 'N/A'}</span>
         </div>
       ))}
     </div>
@@ -32,7 +32,7 @@ function RadarTooltip({ active, payload, players }) {
 export default function CompareRadar({ players, careers }) {
   // Seasons each player can be shown in, newest first.
   const playerSeasons = careers.map((rows) =>
-    [...new Set(rows.map((r) => r.season).filter((s) => s >= FIRST_LEAGUE_SEASON))].sort().reverse()
+    [...new Set(rows.map((r) => r.season))].sort().reverse()
   );
   // Each player's picked season; defaults to their latest (null: no league data at all).
   const [picked, setPicked] = useState(() => playerSeasons.map((s) => s[0] ?? null));
@@ -43,10 +43,6 @@ export default function CompareRadar({ players, careers }) {
     () => Promise.all(players.map((p, i) => (seasonFor[i] ? api.getPlayerPercentiles(p.id, seasonFor[i]) : null))),
     [players.map((p) => p.id).join(','), seasonFor.join(',')]
   );
-
-  if (!playerSeasons.some((s) => s.length)) {
-    return <p className="text-sm text-slate-400">Percentiles are available from {FIRST_LEAGUE_SEASON} onward.</p>;
-  }
 
   const sets = result.data || [];
   const stats = sets.find(Boolean)?.stats.map((s) => s.stat) || [];
@@ -146,7 +142,7 @@ export default function CompareRadar({ players, careers }) {
                               {showValue(r.stat, r[`v${p.i}`])}
                             </span>
                             <span className="ml-1.5 text-xs text-slate-500">
-                              ({v ?? '—'})
+                              ({v ?? 'N/A'})
                               {r[`q${p.i}`] === false && v != null && <span className="ml-0.5 text-amber-400" title="Below the games or volume minimum">*</span>}
                             </span>
                           </td>
