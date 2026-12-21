@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActiveFilters, FilterSelect, FilterToggle, Segmented } from '../layout/Filters.jsx';
+import { FilterSelect, FilterToggle, Segmented } from '../layout/Filters.jsx';
 import { TEAM_FILTER_STATS } from '../../utils/format.js';
 
 const CONFERENCES = [{ value: '', label: 'All' }, { value: 'East', label: 'East' }, { value: 'West', label: 'West' }];
@@ -7,10 +7,10 @@ const CONFERENCES = [{ value: '', label: 'All' }, { value: 'East', label: 'East'
 const PICTURES = [
   { value: '', label: 'All' },
   { value: 'top6', label: 'Top 6' },
+  { value: 'top10', label: 'Top 10' },
   { value: 'playin', label: 'Play-in' },
   { value: 'out', label: 'Outside' },
 ];
-const PICTURE_LABELS = { top6: 'Top 6 seed', playin: 'Play-in (7–10)', out: 'Outside the top 10' };
 const RECORDS = [{ value: '', label: 'All' }, { value: 'winning', label: 'Winning' }, { value: 'losing', label: 'Losing' }];
 const OPS = [['gte', '≥'], ['gt', '>'], ['lte', '≤'], ['lt', '<'], ['eq', '=']];
 const TEST = { gte: (a, b) => a >= b, gt: (a, b) => a > b, lte: (a, b) => a <= b, lt: (a, b) => a < b, eq: (a, b) => a === b };
@@ -54,6 +54,7 @@ export default function useTeamFilters(standings) {
       const seed = s?.conf_rank;
       if (!seed) return false;
       if (picture === 'top6' && seed > 6) return false;
+      if (picture === 'top10' && seed > 10) return false;
       if (picture === 'playin' && (seed < 7 || seed > 10)) return false;
       if (picture === 'out' && seed <= 10) return false;
     }
@@ -62,18 +63,7 @@ export default function useTeamFilters(standings) {
     return live.every((c) => row[c.stat] != null && TEST[c.op](row[c.stat], toValue(c)));
   };
 
-  const opLabel = (op) => OPS.find(([v]) => v === op)[1];
-  const chips = [
-    conference && { key: 'conf', label: `${conference}ern Conference`, onRemove: () => setConference('') },
-    division && { key: 'div', label: `${division} Division`, onRemove: () => setDivision('') },
-    picture && { key: 'pic', label: PICTURE_LABELS[picture], onRemove: () => setPicture('') },
-    record && { key: 'rec', label: `${record === 'winning' ? 'Winning' : 'Losing'} record`, onRemove: () => setRecord('') },
-    ...live.map((c) => ({
-      key: `c${conditions.indexOf(c)}`,
-      label: `${statInfo(c.stat).label} ${opLabel(c.op)} ${c.value}${statInfo(c.stat).percent ? '%' : ''}`,
-      onRemove: () => remove(conditions.indexOf(c)),
-    })),
-  ].filter(Boolean);
+  const active = [conference, division, picture, record].filter(Boolean).length + live.length;
 
   const bar = (
     <div className="mb-4 space-y-3">
@@ -90,8 +80,12 @@ export default function useTeamFilters(standings) {
         )}
         <Segmented label="Record" options={RECORDS} value={record} onChange={setRecord} />
         <FilterToggle open={open} active={live.length > 0} onClick={() => setOpen((o) => !o)} />
+        {active > 0 && (
+          <button type="button" onClick={reset} className="ml-auto px-1 text-sm text-slate-400 underline-offset-2 hover:text-white hover:underline">
+            Reset all
+          </button>
+        )}
       </div>
-      <ActiveFilters items={chips} onReset={reset} total={chips.length} />
     </div>
   );
 
@@ -131,5 +125,5 @@ export default function useTeamFilters(standings) {
     </section>
   ) : null;
 
-  return { test, active: chips.length, bar, panel };
+  return { test, active, bar, panel };
 }

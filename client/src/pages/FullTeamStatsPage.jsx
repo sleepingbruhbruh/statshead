@@ -33,11 +33,12 @@ export default function FullTeamStatsPage({ params }) {
   };
 
   const rows = league.data && !league.loading ? league.data.rows : [];
-  // Rank is the position in the full league, so it stays put while filtering.
-  const ranked = rankTeams(rows, stat).map((r, i) => ({ ...r, rank: i + 1 }));
-  if (shownDir !== natural(stat)) ranked.reverse();
+  const ordered = rankTeams(rows, stat);
+  if (shownDir !== natural(stat)) ordered.reverse();
   const q = filter.trim().toLowerCase();
-  const shown = ranked.filter((r) => f.test(r) && (!q || r.name.toLowerCase().includes(q) || (r.team || '').toLowerCase().includes(q)));
+  const matching = ordered.filter((r) => f.test(r) && (!q || r.name.toLowerCase().includes(q) || (r.team || '').toLowerCase().includes(q)));
+  // # counts the rows on screen, so it renumbers with every filter and sort.
+  const shown = matching.map((r, i) => ({ ...r, rank: i + 1 }));
 
   return (
     <Page
