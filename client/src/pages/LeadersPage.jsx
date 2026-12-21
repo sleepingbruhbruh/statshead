@@ -25,12 +25,13 @@ export default function LeadersPage() {
         {mode.categories.map((c) => (
           <button
             key={c.key}
+            title={c.label}
             onClick={() => update({ stat: c.key })}
             className={`rounded-full px-4 py-1.5 text-sm ${
               stat === c.key ? 'bg-brand-500 text-slate-950' : 'border border-white/10 text-slate-300 hover:border-brand-500'
             }`}
           >
-            {c.label}
+            {c.short}
           </button>
         ))}
       </div>

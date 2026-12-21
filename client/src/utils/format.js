@@ -28,9 +28,13 @@ export const LEADER_MODES = [
       { key: 'ast', label: 'Assists', short: 'APG' }, { key: 'stl', label: 'Steals', short: 'SPG' },
       { key: 'blk', label: 'Blocks', short: 'BPG' }, { key: 'fg3m', label: '3PM', short: '3PM' },
       { key: 'fg_pct', label: 'FG%', short: 'FG%' }, { key: 'fg3_pct', label: '3P%', short: '3P%' },
-      { key: 'ft_pct', label: 'FT%', short: 'FT%' },
+      { key: 'ft_pct', label: 'FT%', short: 'FT%' }, { key: 'min', label: 'Minutes', short: 'MPG' },
+      { key: 'oreb', label: 'Off. rebounds', short: 'OREB' }, { key: 'dreb', label: 'Def. rebounds', short: 'DREB' },
+      { key: 'fgm', label: 'FG made', short: 'FGM' }, { key: 'fga', label: 'FG attempted', short: 'FGA' }, { key: 'ftm', label: 'FT made', short: 'FTM' },
+      { key: 'fg3a', label: '3PA', short: '3PA' }, { key: 'plus_minus', label: 'Plus/minus', short: '+/-' },
+      { key: 'tov', label: 'Fewest turnovers', short: 'TOV' },
     ],
-    columns: ['gp', 'min', 'pts', 'reb', 'ast', 'stl', 'blk', 'tov', 'fg3m', 'fg_pct', 'fg3_pct', 'ft_pct'],
+    columns: ['gp', 'min', 'pts', 'reb', 'ast', 'stl', 'blk', 'tov', 'oreb', 'dreb', 'fgm', 'fga', 'fg3m', 'fg3a', 'ftm', 'fg_pct', 'fg3_pct', 'ft_pct', 'plus_minus'],
   },
   {
     key: 'totals', label: 'Totals', perMode: 'Totals',
@@ -39,8 +43,12 @@ export const LEADER_MODES = [
       { key: 'ast', label: 'Assists', short: 'AST' }, { key: 'stl', label: 'Steals', short: 'STL' },
       { key: 'blk', label: 'Blocks', short: 'BLK' }, { key: 'fg3m', label: '3-pointers made', short: '3PM' },
       { key: 'ftm', label: 'Free throws made', short: 'FTM' }, { key: 'min', label: 'Minutes', short: 'MIN' },
+      { key: 'fgm', label: 'Field goals made', short: 'FGM' }, { key: 'fga', label: 'Field goals attempted', short: 'FGA' },
+      { key: 'fg3a', label: '3-pointers attempted', short: '3PA' }, { key: 'fta', label: 'Free throws attempted', short: 'FTA' },
+      { key: 'oreb', label: 'Off. rebounds', short: 'OREB' }, { key: 'dreb', label: 'Def. rebounds', short: 'DREB' },
+      { key: 'gp', label: 'Games played', short: 'GP' },
     ],
-    columns: ['gp', 'min', 'pts', 'reb', 'ast', 'stl', 'blk', 'tov', 'fgm', 'fga', 'fg3m', 'ftm', 'fta'],
+    columns: ['gp', 'min', 'pts', 'reb', 'ast', 'stl', 'blk', 'tov', 'oreb', 'dreb', 'fgm', 'fga', 'fg3m', 'fg3a', 'ftm', 'fta'],
   },
   {
     key: 'advanced', label: 'Advanced', perMode: 'PerGame',
@@ -50,14 +58,17 @@ export const LEADER_MODES = [
       { key: 'net_rating', label: 'Net rating', short: 'NETRTG' }, { key: 'off_rating', label: 'Off. rating', short: 'ORTG' },
       { key: 'def_rating', label: 'Def. rating', short: 'DRTG' }, { key: 'ast_pct', label: 'Assist %', short: 'AST%' },
       { key: 'reb_pct', label: 'Rebound %', short: 'REB%' },
+      { key: 'oreb_pct', label: 'Off. rebound %', short: 'OREB%' }, { key: 'dreb_pct', label: 'Def. rebound %', short: 'DREB%' },
+      { key: 'tov_pct', label: 'Lowest turnover %', short: 'TOV%' }, { key: 'pace', label: 'Pace', short: 'PACE' },
     ],
-    columns: ['gp', 'min', 'ts_pct', 'efg_pct', 'usg_pct', 'ast_pct', 'reb_pct', 'tov_pct', 'off_rating', 'def_rating', 'net_rating', 'pie'],
+    columns: ['gp', 'min', 'ts_pct', 'efg_pct', 'usg_pct', 'ast_pct', 'reb_pct', 'oreb_pct', 'dreb_pct', 'tov_pct', 'pace', 'off_rating', 'def_rating', 'net_rating', 'pie'],
   },
 ];
 
 // Column headers for the full leaders table.
 export const LEADER_COLUMN_LABELS = {
   gp: 'GP', min: 'MIN', pts: 'PTS', reb: 'REB', ast: 'AST', stl: 'STL', blk: 'BLK', tov: 'TOV',
+  oreb: 'OREB', dreb: 'DREB', fg3a: '3PA', plus_minus: '+/-', oreb_pct: 'OREB%', dreb_pct: 'DREB%', pace: 'PACE',
   fgm: 'FGM', fga: 'FGA', fg3m: '3PM', ftm: 'FTM', fta: 'FTA', fg_pct: 'FG%', fg3_pct: '3P%', ft_pct: 'FT%',
   ts_pct: 'TS%', efg_pct: 'eFG%', usg_pct: 'USG%', ast_pct: 'AST%', reb_pct: 'REB%', tov_pct: 'TOV%',
   off_rating: 'ORTG', def_rating: 'DRTG', net_rating: 'NETRTG', pie: 'PIE',
